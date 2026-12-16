@@ -2,29 +2,31 @@
 
 A private digital cookbook for managing recipes and shopping lists in a Hebrew, right-to-left interface.
 
-## Initial setup
+## Run the backend locally
 
-At T01, Git is the only prerequisite. To create a local checkout, run
+Use Node.js 24 and npm. From the repository root, run
 
 ```sh
-git clone https://github.com/chayarivka/the-cook-book.git
-cd the-cook-book
-git status --short
-git ls-files
+cd backend
+npm ci
+npm run typecheck
+npm test
+npm run build
+npm start
 ```
 
-A fresh checkout should have a clean status. Look for both directory placeholders and the planning documents in the file list. There are no packages to install, environment variables to set, or services to start yet.
+In another terminal, run `curl http://127.0.0.1:3000/api/health`. Expect HTTP 200 and `{"status":"ok"}`. This checks the API process only. No database is required.
+
+The server listens on the loopback interface. To change the port, copy [backend/.env.example](backend/.env.example) to `backend/.env` and set `PORT` to an integer from 1 to 65535. An exported `PORT` takes precedence. Restart after configuration changes and rebuild after editing TypeScript.
 
 ## Repository layout
 
 | Path | Purpose |
 | --- | --- |
 | `frontend/` | Planned Angular and TypeScript client (T04) |
-| `backend/` | Planned Express and TypeScript API (T02) with Prisma and PostgreSQL (T03) |
+| `backend/` | Express and TypeScript API. Database setup is planned for T03. |
 | `docs/` | [Requirements](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md), [design](docs/DESIGN.md) and [ticket roadmap](docs/TICKETS.md) |
 | [AGENTS.md](AGENTS.md) | Instructions for working on an approved ticket |
 | [.gitignore](.gitignore) | Rules for local configuration, private files and generated output |
 
-Each empty application directory has a `.gitkeep` so Git can preserve it. Remove the placeholder when the directory gains its first tracked project files.
-
-Keep credentials out of source files. Use local `.env` files for private settings and only placeholders in any future `.env.example`. Keep private uploads under `backend/uploads/` or outside the repository.
+Keep credentials out of source files. Use local `.env` files for private settings and only placeholders in `.env.example`. Keep private uploads under `backend/uploads/` or outside the repository.
