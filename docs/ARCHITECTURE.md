@@ -1,17 +1,25 @@
 # Architecture
 Single Git repository: frontend/ (Angular TypeScript), backend/ (Node.js Express TypeScript), docs/, root AGENTS.md, README.md, .gitignore. Angular standalone feature-based architecture: core, shared, layout, features/{landing,auth,dashboard,recipes,categories,favorites,shopping-lists,profile}; lazy routes, Signals, Reactive Forms, guards, interceptors, HttpClient/RxJS; no NgRx. Tailwind CSS and selected Angular Material controls. Backend src/{controllers,services,repositories,routes,middlewares,validators,types,config,utils}, app.ts, server.ts; prisma/, uploads/, tests/, .env.example. Controllers handle HTTP, services business logic, repositories data access. Prisma PostgreSQL, transactions for multi-record writes. Zod, Helmet, cors, Multer, express-rate-limit, dotenv, bcrypt, Vitest, Supertest. Choose compatible versions at setup.
 
-## Schema (logical names; Prisma implementation pending)
+## Schema (logical names, see [Prisma models](../backend/prisma/schema.prisma))
 All IDs Int primary keys. FK relationships as indicated.
 - Users: fullName, email unique, passwordHash, createdAt, updatedAt.
 - Categories: userId FK, name, isDefault Boolean (protected uncategorized only), createdAt.
 - Recipes: userId FK, categoryId FK, name, description, imagePath nullable, preparationTime Int, servings Int, difficulty enum Easy/Medium/Hard, foodType enum Dairy/Meat/Pareve, isFavorite Boolean, createdAt, updatedAt.
 - Ingredients: userId FK, name.
-- RecipeIngredients: recipeId FK, ingredientId FK, quantity nullable Decimal, unit enum, sortOrder Int.
+- RecipeIngredients: userId (shared ownership key), recipeId FK, ingredientId FK, quantity nullable Decimal, unit enum, sortOrder Int.
 - RecipeSteps: recipeId FK, stepNumber Int, instruction.
 - ShoppingLists: userId FK, name, createdAt, updatedAt.
 - ShoppingListItems: shoppingListId FK, ingredientName, quantity nullable Decimal, unit enum, isPurchased Boolean.
-MeasurementUnit values correspond to fixed units in SPEC. Normalize email and personal ingredient/category names; unique per owner for category/ingredient names, unique step number per recipe. Positive numeric amounts/time/servings; null quantity only for special units. Prevent cross-owner associations. Recipe deletion cascades steps and recipe ingredients, not catalog ingredients; category deletion reassigns recipes transactionally; shopping list deletion cascades items. Shopping items store independent snapshot names. Exact precision, limits, indexes and DB constraints to confirm before migration.
+MeasurementUnit values correspond to fixed units in SPEC. Normalize email and personal ingredient/category names; unique per owner for category/ingredient names, unique step number per recipe. Positive numeric amounts/time/servings; null quantity only for special units. Prevent cross-owner associations. Recipe deletion cascades steps and recipe ingredients, not catalog ingredients; category deletion reassigns recipes transactionally; shopping list deletion cascades items. Shopping items store independent snapshot names.
+
+### PostgreSQL enforcement
+
+- Quantities use Decimal(12,4). The [initial migration](../backend/prisma/migrations/20260701000000_initial/migration.sql) adds CHECK constraints for positive times, servings and one-based positions, nonblank required text and valid quantities. Both quantity columns share one SQL predicate. ToTaste and AsNeeded require NULL. Other units require a positive finite value.
+- Expression indexes use the same SQL function to collapse whitespace, trim and lowercase email and names without changing display text. Email is unique globally. Category and ingredient names are unique per owner. These expression indexes and CHECK constraints require SQL beyond the Prisma models.
+- A partial unique index on Category.userId applies only to default rows. Zero default categories are allowed. T05 creates one atomically with the user. T14 protects its name, status and existence and moves recipes before deleting a regular category. No triggers.
+- Composite foreign keys share userId between recipe and category and between each recipe line, recipe and ingredient. Unique owner/id pairs are required as FK targets. Referenced users, categories and catalog ingredients cannot be deleted. Ownership checks on API requests are still required.
+- Unique recipe/position pairs support ordered reads. Recipe indexes cover owner with category, creation date or favorite flag. Other indexes support ingredient references, lists by owner/date and items by list. Field lengths are defined in the Prisma models.
 
 ## REST API (prefix /api)
 - POST /auth/register, /auth/login, /auth/logout; GET /auth/me; PATCH /users/me, /users/me/password.

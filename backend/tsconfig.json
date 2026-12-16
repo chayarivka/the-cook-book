@@ -7,5 +7,5 @@
     "verbatimModuleSyntax": true,
     "noEmitOnError": true
   },
-  "include": ["src", "tests"]
+  "include": ["src", "tests", "prisma.config.ts"]
 }

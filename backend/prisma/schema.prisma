@@ -1,0 +1,146 @@
+generator client {
+  provider            = "prisma-client"
+  output              = "../src/generated/prisma"
+  importFileExtension = "js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Difficulty {
+  Easy
+  Medium
+  Hard
+}
+
+enum FoodType {
+  Dairy
+  Meat
+  Pareve
+}
+
+enum MeasurementUnit {
+  Gram
+  Kilogram
+  Milliliter
+  Liter
+  Cup
+  Tablespoon
+  Teaspoon
+  Unit
+  Package
+  Pinch
+  ToTaste
+  AsNeeded
+}
+
+// Normalized uniqueness and value checks are defined in the SQL migration.
+model User {
+  id            Int            @id @default(autoincrement())
+  fullName      String         @db.VarChar(100)
+  email         String         @db.VarChar(254)
+  passwordHash  String         @db.VarChar(255)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  categories    Category[]
+  recipes       Recipe[]
+  ingredients   Ingredient[]
+  shoppingLists ShoppingList[]
+}
+
+model Category {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name      String   @db.VarChar(80)
+  isDefault Boolean  @default(false)
+  createdAt DateTime @default(now())
+  recipes   Recipe[]
+
+  @@unique([userId, id])
+}
+
+model Recipe {
+  id              Int                @id @default(autoincrement())
+  userId          Int
+  user            User               @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  categoryId      Int
+  category        Category           @relation(fields: [userId, categoryId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+  name            String             @db.VarChar(150)
+  description     String             @db.VarChar(1000)
+  imagePath       String?            @db.VarChar(500)
+  preparationTime Int
+  servings        Int
+  difficulty      Difficulty
+  foodType        FoodType
+  isFavorite      Boolean            @default(false)
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  ingredients     RecipeIngredient[]
+  steps           RecipeStep[]
+
+  @@unique([userId, id])
+  @@index([userId, categoryId])
+  @@index([userId, createdAt])
+  @@index([userId, isFavorite])
+}
+
+model Ingredient {
+  id      Int                @id @default(autoincrement())
+  userId  Int
+  user    User               @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name    String             @db.VarChar(120)
+  recipes RecipeIngredient[]
+
+  @@unique([userId, id])
+}
+
+model RecipeIngredient {
+  id           Int             @id @default(autoincrement())
+  userId       Int
+  recipeId     Int
+  ingredientId Int
+  recipe       Recipe          @relation(fields: [userId, recipeId], references: [userId, id], onDelete: Cascade, onUpdate: Restrict)
+  ingredient   Ingredient      @relation(fields: [userId, ingredientId], references: [userId, id], onDelete: Restrict, onUpdate: Restrict)
+  quantity     Decimal?        @db.Decimal(12, 4)
+  unit         MeasurementUnit
+  sortOrder    Int
+
+  @@unique([recipeId, sortOrder])
+  @@index([userId, ingredientId])
+}
+
+model RecipeStep {
+  id          Int    @id @default(autoincrement())
+  recipeId    Int
+  recipe      Recipe @relation(fields: [recipeId], references: [id], onDelete: Cascade)
+  stepNumber  Int
+  instruction String @db.VarChar(3000)
+
+  @@unique([recipeId, stepNumber])
+}
+
+model ShoppingList {
+  id        Int                @id @default(autoincrement())
+  userId    Int
+  user      User               @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  name      String             @db.VarChar(120)
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @updatedAt
+  items     ShoppingListItem[]
+
+  @@index([userId, createdAt])
+}
+
+model ShoppingListItem {
+  id             Int             @id @default(autoincrement())
+  shoppingListId Int
+  shoppingList   ShoppingList    @relation(fields: [shoppingListId], references: [id], onDelete: Cascade)
+  ingredientName String          @db.VarChar(120)
+  quantity       Decimal?        @db.Decimal(12, 4)
+  unit           MeasurementUnit
+  isPurchased    Boolean         @default(false)
+
+  @@index([shoppingListId])
+}
