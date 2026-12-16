@@ -11,6 +11,7 @@
   </svg>
   <h1 lang="en" dir="ltr">THE COOK BOOK</h1>
   <p>ברוכים הבאים לספר המתכונים האישי שלכם</p>
+  <nav aria-label="חשבון"><a routerLink="/login">התחברות</a><a routerLink="/register">הרשמה</a></nav>
   <div role="status" [attr.data-state]="status()">
     @switch (status()) {
       @case ('loading') { בודקים את החיבור לשרת… }

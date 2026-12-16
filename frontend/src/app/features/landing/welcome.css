@@ -50,3 +50,7 @@ p { font-size: clamp(1.1rem, 3vw, 1.5rem); margin: 0; line-height: 1.5; }
 
 [data-state="connected"]::before { background: #454c32; }
 [data-state="error"]::before { background: #aa422a; }
+
+nav { display: flex; gap: .8rem; margin-top: 1.5rem; flex-wrap: wrap; justify-content: center; }
+nav a { color: inherit; padding: .8rem 1.5rem; border: 1px solid #c3a477; border-radius: .5rem; text-decoration: none; }
+nav a:first-child, nav a:hover { color: #3d2418; background: #fbf7ef; }

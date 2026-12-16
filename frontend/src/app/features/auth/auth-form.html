@@ -1,0 +1,46 @@
+<main>
+  <section>
+    <a class="brand" routerLink="/" dir="ltr">THE COOK BOOK</a>
+    <h1>{{ registration ? 'יצירת חשבון' : 'התחברות' }}</h1>
+    @if (notice) { <p role="status">{{ notice }}</p> }
+    @if (verificationFailed) {
+      <p role="alert">לא הצלחנו לבדוק את מצב ההתחברות. <a routerLink="/app">נסו שוב</a></p>
+    }
+    <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
+      @if (registration) {
+        <label for="fullName">שם מלא</label>
+        <input id="fullName" autocomplete="name" formControlName="fullName" required
+          [attr.aria-invalid]="invalid('fullName')" aria-describedby="name-error">
+        <small id="name-error" role="alert">@if (invalid('fullName')) { יש להזין שם מלא עד 100 תווים ללא תווי בקרה. }</small>
+      }
+      <label for="email">כתובת אימייל</label>
+      <input id="email" type="email" dir="ltr" autocomplete="username" formControlName="email" required
+        [attr.aria-invalid]="invalid('email')" aria-describedby="email-error">
+      <small id="email-error" role="alert">@if (invalid('email')) { יש להזין כתובת אימייל תקינה עד 254 תווים. }</small>
+      <label for="password">סיסמה</label>
+      <input id="password" type="password" dir="ltr" formControlName="password" required
+        [attr.autocomplete]="registration ? 'new-password' : 'current-password'"
+        [attr.aria-invalid]="invalid('password')"
+        [attr.aria-describedby]="registration ? 'rules password-error' : 'password-error'">
+      @if (registration) {
+        <small id="rules">לפחות 15 תווים (נקודות קוד ביוניקוד) ועד 72 בתים בקידוד UTF-8.
+          אין להשתמש ברווחים בלבד או בתו NUL. רווחים בתחילת הסיסמה ובסופה נשמרים.
+          @if (size; as count) {
+            <br>הוזנו {{ count.points }} תווים, {{ count.bytes }} מתוך 72 בתים.
+          }
+        </small>
+      }
+      <small id="password-error" role="alert">
+        @if (invalid('password')) { {{ registration ? 'הסיסמה אינה עומדת בדרישות.' : 'יש להזין סיסמה.' }} }
+      </small>
+      @if (error()) { <p role="alert">{{ error() }}</p> }
+      <button type="submit" [disabled]="busy()">
+        {{ busy() ? 'רק רגע…' : registration ? 'הרשמה' : 'התחברות' }}
+      </button>
+    </form>
+    <p>
+      @if (registration) { כבר יש לכם חשבון? <a routerLink="/login">התחברות</a> }
+      @else { אין לכם חשבון? <a routerLink="/register">הרשמה</a> }
+    </p>
+  </section>
+</main>
