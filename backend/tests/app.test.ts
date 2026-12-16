@@ -1,8 +1,10 @@
 import express from "express";
 import request from "supertest";
 import { it } from "vitest";
-import { app } from "../src/app.js";
+import { createApp } from "../src/app.js";
 import { errorHandler } from "../src/middlewares/errorHandler.js";
+
+const app = createApp(undefined, 10);
 
 it("returns JSON health status", async () => {
   await request(app).get("/api/health")

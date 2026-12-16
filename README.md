@@ -20,6 +20,19 @@ In another terminal, run `curl http://127.0.0.1:3000/api/health`. Expect HTTP 20
 
 The server listens on the loopback interface. To change the port, copy [backend/.env.example](backend/.env.example) to `backend/.env` and set `PORT` to an integer from 1 to 65535. An exported `PORT` takes precedence. Restart after configuration changes and rebuild after editing TypeScript.
 
+## Registration
+
+`POST /api/auth/register` accepts a JSON object with only `fullName` (1–100
+characters after trimming), `email` (up to 254 characters, trimmed and
+lowercased) and `password` (at least 15 Unicode code points, at most 72 UTF-8
+bytes, no NUL or whitespace-only passwords). The password is hashed as supplied.
+Set `BCRYPT_COST` to an integer from 10 to 14 in `backend/.env` (default 12).
+
+Registration requires a migrated PostgreSQL database. Without `DATABASE_URL`
+the health endpoint remains available and valid registration requests return
+503. Success returns HTTP 201 with only the new user's numeric `id`. Duplicate
+emails return 409. Registration creates no session.
+
 ## Run the frontend locally
 
 Use Node.js 24.15 or newer in the 24.x line with npm. Keep the backend running
@@ -89,7 +102,8 @@ command. Expect an up-to-date schema and no pending migrations. Keep TLS and
 checksum verification enabled.
 
 Run both `npm test` (HTTP and config) and `npm run test:db` (database constraints).
-The latter runs each test in a rolled-back transaction. Use `docker compose stop`
+Schema tests roll back each transaction. Registration tests exercise real
+commits and clean up their own randomly named accounts and categories. Use `docker compose stop`
 to stop the database without deleting its named volume. Restart with
 `docker compose up -d --wait`. Reapply migrations to both databases after
 migration changes and regenerate the client after schema changes.

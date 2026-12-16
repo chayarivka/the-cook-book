@@ -1,9 +1,12 @@
 import dotenv from "dotenv";
-import { app } from "./app.js";
+import { createDatabase } from "./config/database.js";
+import { createApp } from "./app.js";
 import { readConfig } from "./config/env.js";
 
 dotenv.config({ quiet: true });
-const { port } = readConfig(process.env);
+const { port, bcryptCost } = readConfig(process.env);
+const db = process.env.DATABASE_URL ? createDatabase(process.env.DATABASE_URL) : undefined;
+const app = createApp(db, bcryptCost);
 
 app.listen(port, "127.0.0.1", () => {
   console.log(`API listening on http://127.0.0.1:${port}`);

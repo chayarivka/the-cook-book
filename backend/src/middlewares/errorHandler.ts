@@ -1,8 +1,18 @@
+import { EmailConflict } from "../repositories/registration.js";
 import type { ErrorRequestHandler } from "express";
 
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
     return next(error);
+  }
+  if (error instanceof EmailConflict) {
+    res.status(409).json({ error: "Email already registered" });
+    return;
+  }
+  if (error instanceof Error && "type" in error && "status" in error &&
+      typeof error.status === "number" && [400, 413, 415].includes(error.status)) {
+    res.status(error.status).json({ error: "Invalid request body" });
+    return;
   }
   res.status(500).json({ error: "Internal server error" });
 };

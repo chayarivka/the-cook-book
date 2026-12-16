@@ -1,16 +1,7 @@
-import "dotenv/config";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, expect, it } from "vitest";
-import { createDatabase } from "../src/config/database.js";
+import { expect, it } from "vitest";
 import type { Prisma } from "../src/generated/prisma/client.js";
-import { testDatabaseUrl } from "./testDatabaseUrl.js";
-
-const db = createDatabase(testDatabaseUrl(process.env));
-beforeAll(async () => {
-  const [target] = await db.$queryRaw<{ name: string }[]>`SELECT current_database() AS name`;
-  if (target?.name !== "cookbook_test") throw new Error("Unexpected database for integration tests");
-});
-afterAll(async () => { await db.$disconnect(); });
+import { db } from "./testDatabase.js";
 
 async function fixture(tx: Prisma.TransactionClient) {
   const email = randomUUID() + "@example.test";
