@@ -144,3 +144,11 @@ model ShoppingListItem {
 
   @@index([shoppingListId])
 }
+
+model RevokedToken {
+  id        Int      @id @default(autoincrement())
+  jti       String   @unique @db.Uuid
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

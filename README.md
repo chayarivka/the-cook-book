@@ -4,7 +4,15 @@ A private digital cookbook for managing recipes and shopping lists in a Hebrew, 
 
 ## Run the backend locally
 
-Use Node.js 24 and npm. From the repository root, run
+Use Node.js 24 and npm. Before starting Express, create `backend/.env` from
+`backend/.env.example` if it does not exist. Preserve existing database settings.
+Follow the PostgreSQL setup below for registration and authentication.
+Set **two different** private Base64 keys, `JWT_SECRET` and `CSRF_SECRET`.
+Generate each separately with `node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))"`.
+Keep the results in the local environment only. Missing, short or identical keys
+stop startup, even for the health endpoint.
+
+From the repository root, run
 
 ```sh
 cd backend
@@ -32,6 +40,29 @@ Registration requires a migrated PostgreSQL database. Without `DATABASE_URL`
 the health endpoint remains available and valid registration requests return
 503. Success returns HTTP 201 with only the new user's numeric `id`. Duplicate
 emails return 409. Registration creates no session.
+
+## Authentication
+
+Use the Angular proxy or send the exact allowed `Origin` header with every
+POST, including registration, login and logout. Local development defaults to
+`http://localhost:4200`. Set `ALLOWED_ORIGINS` to a comma-separated list of
+origins without paths or trailing slashes. Set `NODE_ENV=production` under
+HTTPS with explicit HTTPS origins. Never expose server keys in Angular.
+
+- `POST /api/auth/login` takes JSON with email and password. A 200 response
+  sets the two-hour HttpOnly cookie and returns only `id`, `fullName` and `email`.
+  Invalid credentials receive the same 401. There is no refresh token.
+- `GET /api/auth/me` accepts the session cookie and returns the same fields
+  from the database. Same-origin GET requests may omit Origin. Both successful
+  endpoints send `X-CSRF-Token`. Keep it in memory and recover it via me after
+  reload. Cross-origin clients must include credentials.
+- `POST /api/auth/logout` needs the cookie, Origin and matching `X-CSRF-Token`.
+  HTTP 204 confirms persisted revocation of this session and cookie clearing.
+  A 503 does not confirm logout. Retry after database recovery.
+- Invalid or expired sessions return 401. Origin and CSRF failures return 403.
+  Login throttling returns 429 with Retry-After. The in-memory counters are
+  suitable only for single-instance development and reset on restart.
+  See [security policy](docs/ARCHITECTURE.md#authentication) for limits.
 
 ## Run the frontend locally
 
@@ -94,19 +125,34 @@ for tests, without URL parameters. The suite checks both URLs before connecting
 and verifies PostgreSQL's current database before creating fixtures.
 
 **T03 verification limitation.** The cloud environment received HTTP 403 from
-`binaries.prisma.sh` when downloading the schema engine checksum. The migration
-SQL passed clean PostgreSQL 17 tests. Standard `prisma migrate deploy` remains
+`binaries.prisma.sh` when downloading the schema engine checksum. Both migrations passed clean PostgreSQL 17 SQL checks. Standard `prisma migrate deploy` remains
 unverified here. On a machine with download access, use a fresh local database,
 run `npm run db:migrate` and `npx prisma migrate status`, then repeat the migration
 command. Expect an up-to-date schema and no pending migrations. Keep TLS and
 checksum verification enabled.
 
 Run both `npm test` (HTTP and config) and `npm run test:db` (database constraints).
-Schema tests roll back each transaction. Registration tests exercise real
+Schema tests roll back each transaction. Registration and authentication tests exercise real
 commits and clean up their own randomly named accounts and categories. Use `docker compose stop`
 to stop the database without deleting its named volume. Restart with
 `docker compose up -d --wait`. Reapply migrations to both databases after
 migration changes and regenerate the client after schema changes.
+
+To reproduce the SQL check without a native engine, use a **new disposable**
+database in the local Compose container. From `backend/` in a POSIX shell:
+
+```sh
+set -e
+docker compose exec -T db createdb -U cookbook cookbook_sql_check
+for file in prisma/migrations/*/migration.sql; do
+  docker compose exec -T db psql -X -1 -v ON_ERROR_STOP=1 -U cookbook -d cookbook_sql_check < "$file"
+done
+docker compose exec -T db psql -U cookbook -d cookbook_sql_check -c '\dt'
+docker compose exec -T db dropdb -U cookbook cookbook_sql_check
+```
+
+Expect nine tables including RevokedToken. This SQL check does not maintain
+Prisma migration history. Keep it separate from development and test databases.
 
 Use the committed migrations instead of `db push`. They include PostgreSQL
 constraints and indexes described in [Architecture](docs/ARCHITECTURE.md).

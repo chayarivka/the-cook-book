@@ -1,3 +1,4 @@
+import { testAuth } from "./testAuth.js";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import request from "supertest";
@@ -6,7 +7,7 @@ import { createApp } from "../src/app.js";
 import * as repository from "../src/repositories/registration.js";
 import { db } from "./testDatabase.js";
 
-const app = createApp(db, 10);
+const app = createApp(db, 10, testAuth);
 const endpoint = "/api/auth/register";
 const emails: string[] = [];
 
@@ -17,7 +18,7 @@ function registration() {
 }
 
 function post(body: object) {
-  return request(app).post(endpoint).send(body);
+  return request(app).post(endpoint).set("Origin", testAuth.origins[0]).send(body);
 }
 
 // HTTP requests commit independently, including concurrent requests.
@@ -107,6 +108,6 @@ it.each([
 });
 
 it("handles malformed JSON safely", async () => {
-  await request(app).post(endpoint).type("json").send('{"password":')
+  await request(app).post(endpoint).set("Origin", testAuth.origins[0]).type("json").send('{"password":')
     .expect(400, { error: "Invalid request body" });
 });

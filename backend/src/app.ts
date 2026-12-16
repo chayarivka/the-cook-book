@@ -1,17 +1,31 @@
+import cors from "cors";
+import type { AuthConfig } from "./config/auth.js";
+import { requireOrigin } from "./middlewares/auth.js";
 import express from "express";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
 import { authRoutes } from "./routes/auth.js";
 
-export function createApp(db: PrismaClient | undefined, cost: number) {
+export function createApp(db: PrismaClient | undefined, cost: number, config: AuthConfig) {
   const app = express();
   app.disable("x-powered-by");
+
+  app.use("/api", (_req, res, next) => {
+    res.set("Cache-Control", "no-store");
+    next();
+  }, requireOrigin(config), cors({
+    origin: config.origins,
+    credentials: true,
+    methods: ["GET", "POST"],
+    allowedHeaders: ["Content-Type", "X-CSRF-Token"],
+    exposedHeaders: ["X-CSRF-Token"],
+  }));
 
   app.get("/api/health", (_req, res) => {
     res.json({ status: "ok" });
   });
 
-  app.use("/api/auth", authRoutes(db, cost));
+  app.use("/api/auth", authRoutes(db, cost, config));
 
   app.use((_req, res) => {
     res.status(404).json({ error: "Not found" });

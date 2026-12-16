@@ -1,9 +1,14 @@
+import { AuthUnavailable } from "../services/auth.js";
 import { EmailConflict } from "../repositories/registration.js";
 import type { ErrorRequestHandler } from "express";
 
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
     return next(error);
+  }
+  if (error instanceof AuthUnavailable) {
+    res.status(503).json({ error: "Authentication unavailable" });
+    return;
   }
   if (error instanceof EmailConflict) {
     res.status(409).json({ error: "Email already registered" });

@@ -3,6 +3,7 @@ Single Git repository: frontend/ (Angular TypeScript), backend/ (Node.js Express
 
 ## Schema (logical names, see [Prisma models](../backend/prisma/schema.prisma))
 All IDs Int primary keys. FK relationships as indicated.
+- RevokedToken: jti (unique UUID), expiresAt (indexed). No raw JWT or user data.
 - Users: fullName, email unique, passwordHash, createdAt, updatedAt.
 - Categories: userId FK, name, isDefault Boolean (protected uncategorized only), createdAt.
 - Recipes: userId FK, categoryId FK, name, description, imagePath nullable, preparationTime Int, servings Int, difficulty enum Easy/Medium/Hard, foodType enum Dairy/Meat/Pareve, isFavorite Boolean, createdAt, updatedAt.
@@ -31,4 +32,36 @@ MeasurementUnit values correspond to fixed units in SPEC. Normalize email and pe
 Private image retrieval route and precise DTOs/error contracts to settle before implementation.
 
 ## Security and reuse
-JWT in HttpOnly cookie, bcrypt hashes, short expiry, CSRF protection, login rate limit, HTTPS and Secure cookies in production, restricted CORS. Confirm expiry, logout/revocation, SameSite and CSRF strategy before auth implementation. Server-side ownership on all private reads/writes, including images and nested IDs. Parameterized ORM access, validation, centralized errors, no secret logging. AuthMiddleware, ErrorMiddleware, reusable ownership checks and validators. Shared serving calculation rules and shopping aggregation logic; avoid duplicate implementations where feasible across client/server; confirm shared-code strategy before T24. RecipePdfService client-side. ImageStorageService stores unique validated uploads locally, DB stores identifier/path, uploads excluded from Git; private authorized access, cleanup on replacement/deletion, configurable directory. Cloud persistent volume or external storage later; no provider selected. Environment configuration for API origin, DB, JWT and storage; .env.example contains placeholders only. Test two-user isolation, CSRF, invalid inputs, transactions, uploads and business rules. Cloud deployment not authorized yet.
+JWT in HttpOnly cookie, bcrypt hashes, short expiry, CSRF protection, login rate limit, HTTPS and Secure cookies in production, restricted CORS. See the authentication policy below. Server-side ownership on all private reads/writes, including images and nested IDs. Parameterized ORM access, validation, centralized errors, no secret logging. AuthMiddleware, ErrorMiddleware, reusable ownership checks and validators. Shared serving calculation rules and shopping aggregation logic; avoid duplicate implementations where feasible across client/server; confirm shared-code strategy before T24. RecipePdfService client-side. ImageStorageService stores unique validated uploads locally, DB stores identifier/path, uploads excluded from Git; private authorized access, cleanup on replacement/deletion, configurable directory. Cloud persistent volume or external storage later; no provider selected. Environment configuration for API origin, DB, JWT and storage; .env.example contains placeholders only. Test two-user isolation, CSRF, invalid inputs, transactions, uploads and business rules. Cloud deployment not authorized yet.
+
+## Authentication
+
+Express issues a two-hour HS256 JWT using jose and a dedicated Base64 key
+(at least 32 random bytes). Require typ JWT, issuer the-cook-book-api, audience
+the-cook-book-web, a positive integer user ID in sub, UUIDv4 jti and valid iat
+and exp exactly 7200 seconds apart. No refresh token. The JWT lives only in
+a host-only HttpOnly SameSite=Lax cookie at /, named cookbook_session locally
+and __Host-cookbook_session with Secure in production. Use HTTPS in production.
+Auth responses use no-store. Never log credentials, cookies, tokens or hashes.
+
+The API checks exact origins before credentialed CORS. Writes require Origin,
+including non-browser calls. Login and registration accept JSON. The Angular
+development proxy uses the browser's origin. Other allowed origins must send
+credentials and explicitly read the exposed X-CSRF-Token header. Lax supports
+same-site deployment. A truly cross-site deployment needs a cookie policy review.
+
+Use authenticate before protected handlers and requireCsrf after authenticate
+on authenticated writes. Login and me return an HMAC-SHA256 of the active jti
+in X-CSRF-Token, signed with a separate key and compared in constant time.
+The server checks the revocation table and loads current public user fields
+on every authenticated request. Logout persists the jti before clearing the
+cookie. A database failure denies access with 503. Successful logouts initiate
+best-effort expired-row cleanup at most once per hour per process.
+
+Login allows 20 failures per IP and five per IP plus normalized email in
+15 minutes. In-flight requests count until success. Keys use an ephemeral
+HMAC for the identifier. Unknown accounts still incur bcrypt work.
+Express proxy trust is off, so forwarded IP headers are ignored. Clients
+behind the development proxy may share a quota. Before production configure
+only trusted proxy addresses with sanitized forwarding headers and replace
+process-local counters with shared storage for multiple instances.
