@@ -20,6 +20,36 @@ In another terminal, run `curl http://127.0.0.1:3000/api/health`. Expect HTTP 20
 
 The server listens on the loopback interface. To change the port, copy [backend/.env.example](backend/.env.example) to `backend/.env` and set `PORT` to an integer from 1 to 65535. An exported `PORT` takes precedence. Restart after configuration changes and rebuild after editing TypeScript.
 
+## Run the frontend locally
+
+Use Node.js 24.15 or newer in the 24.x line with npm. Keep the backend running
+in the first terminal as described above. In a second terminal at the repository
+root, run
+
+```sh
+cd frontend
+npm ci
+npm start
+```
+
+Open http://localhost:4200/ to see the Hebrew welcome screen. It checks the API
+once on page load. If the connection fails, start Express and refresh the page.
+To check the full development proxy path, run
+`curl http://localhost:4200/api/health` and expect `{"status":"ok"}`.
+
+The client uses the `API_BASE_URL` token in `src/app/core/api-base-url.ts`
+(default `/api`). The Angular development proxy forwards API requests to
+`http://127.0.0.1:3000`. For a different backend port, set `API_ORIGIN` before
+starting Angular, for example in PowerShell:
+
+```powershell
+$env:API_ORIGIN = "http://127.0.0.1:3100"
+npm start
+```
+
+From `frontend/`, run `npm run typecheck`, `npm test` and `npm run build`.
+The development proxy is separate from the static build.
+
 ## Local PostgreSQL 17
 
 Use Docker with Compose v2 and a free local port 5432. Run these commands in
@@ -71,7 +101,7 @@ constraints and indexes described in [Architecture](docs/ARCHITECTURE.md).
 
 | Path | Purpose |
 | --- | --- |
-| `frontend/` | Planned Angular and TypeScript client (T04) |
+| `frontend/` | Standalone Angular and TypeScript client |
 | `backend/` | Express and TypeScript API with PostgreSQL and Prisma. |
 | `docs/` | [Requirements](docs/SPEC.md), [architecture](docs/ARCHITECTURE.md), [design](docs/DESIGN.md) and [ticket roadmap](docs/TICKETS.md) |
 | [AGENTS.md](AGENTS.md) | Instructions for working on an approved ticket |

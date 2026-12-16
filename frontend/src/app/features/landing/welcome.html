@@ -1,0 +1,21 @@
+<main>
+  <svg viewBox="0 0 100 80" aria-hidden="true" fill="none" stroke="currentColor"
+       stroke-width="2" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M50 68Q34 55 11 60V22Q33 19 50 32Q67 19 89 22V60Q66 55 50 68V32"/>
+    <path d="M5 29V66Q30 62 50 74Q70 62 95 66V29"/>
+    <path d="M53 56Q59 43 75 34"/>
+    <g fill="currentColor" stroke="none">
+      <path d="M61 45Q54 38 63 31Q67 38 61 45M64 43Q76 40 79 46Q70 51 64 43M69 38Q73 28 82 30Q79 37 69 38"/>
+    </g>
+    <path d="M19 33Q31 32 41 39M19 41Q31 40 41 47M19 49Q26 48 33 51"/>
+  </svg>
+  <h1 lang="en" dir="ltr">THE COOK BOOK</h1>
+  <p>ברוכים הבאים לספר המתכונים האישי שלכם</p>
+  <div role="status" [attr.data-state]="status()">
+    @switch (status()) {
+      @case ('loading') { בודקים את החיבור לשרת… }
+      @case ('connected') { החיבור לשרת פעיל }
+      @case ('error') { אין חיבור לשרת. נסו לרענן את הדף. }
+    }
+  </div>
+</main>
