@@ -51,3 +51,4 @@ export function authService(db: PrismaClient | undefined, cost: number, jwtKey: 
 }
 
 export type AuthService = ReturnType<typeof authService>;
+export type Identity = NonNullable<Awaited<ReturnType<AuthService["identify"]>>>;

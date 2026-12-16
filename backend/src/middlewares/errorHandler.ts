@@ -1,3 +1,4 @@
+import { ResourceNotFound } from "../repositories/ownership.js";
 import { AuthUnavailable } from "../services/auth.js";
 import { EmailConflict } from "../repositories/registration.js";
 import type { ErrorRequestHandler } from "express";
@@ -5,6 +6,10 @@ import type { ErrorRequestHandler } from "express";
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
     return next(error);
+  }
+  if (error instanceof ResourceNotFound) {
+    res.status(404).json({ error: "Not found" });
+    return;
   }
   if (error instanceof AuthUnavailable) {
     res.status(503).json({ error: "Authentication unavailable" });

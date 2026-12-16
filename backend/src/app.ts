@@ -1,3 +1,4 @@
+import { ResourceNotFound } from "./repositories/ownership.js";
 import cors from "cors";
 import type { AuthConfig } from "./config/auth.js";
 import { requireOrigin } from "./middlewares/auth.js";
@@ -27,8 +28,8 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
 
   app.use("/api/auth", authRoutes(db, cost, config));
 
-  app.use((_req, res) => {
-    res.status(404).json({ error: "Not found" });
+  app.use((_req, _res, next) => {
+    next(new ResourceNotFound());
   });
 
   app.use(errorHandler);
