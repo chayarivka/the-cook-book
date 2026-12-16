@@ -1,0 +1,27 @@
+# Local configuration and credentials
+.env
+.env.*
+!.env.example
+secrets/
+.secrets/
+secrets.json
+credentials.json
+*.pem
+*.key
+*.p12
+*.pfx
+
+# Private user files
+uploads/
+
+# Dependencies and generated output
+node_modules/
+dist/
+build/
+out-tsc/
+.angular/
+coverage/
+.cache/
+backend/src/generated/prisma/
+*.tsbuildinfo
+*.log
