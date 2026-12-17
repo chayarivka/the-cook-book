@@ -1,0 +1,21 @@
+@use '@angular/material' as mat;
+
+[matButton] {
+  @include mat.button-overrides((
+    filled-container-color: var(--action),
+    filled-container-height: var(--control),
+    filled-container-shape: var(--radius),
+    filled-label-text-color: var(--paper),
+    filled-label-text-font: var(--body),
+    filled-label-text-size: var(--text-size),
+    filled-label-text-weight: var(--bold),
+    filled-label-text-tracking: normal,
+    filled-state-layer-color: var(--paper),
+    filled-disabled-container-color: var(--beige),
+    filled-disabled-label-text-color: var(--ink),
+  ));
+}
+
+mat-spinner {
+  @include mat.progress-spinner-overrides((active-indicator-color: currentColor));
+}

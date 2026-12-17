@@ -1,58 +1,55 @@
-<main>
-  <section>
-    <a class="brand" routerLink="/app" dir="ltr">THE COOK BOOK</a>
-    <h1>הפרופיל שלי</h1>
-    @if (auth.user(); as user) {
-      <p>כתובת אימייל · <bdi dir="ltr">{{ user.email }}</bdi></p>
-      <form (ngSubmit)="saveName()" [formGroup]="nameGroup">
-        <label for="fullName">שם מלא</label>
-        <input id="fullName" autocomplete="name" formControlName="fullName" required
-          [readonly]="auth.busy()" [attr.aria-invalid]="name.invalid && name.touched" aria-describedby="name-error">
-        <small role="alert" id="name-error">
-          @if (name.touched && name.invalid) { יש להזין שם מלא עד 100 תווים ללא תווי בקרה. }
-          @if (nameError()) { אין אישור לשמירת השם. רעננו את הדף לבדיקה. }
-        </small>
-        <button [disabled]="auth.busy()">שמירת שם</button>
-        @if (saved() && name.pristine) { <p role="status">השם נשמר בהצלחה.</p> }
-      </form>
-      <form [formGroup]="passwords" (ngSubmit)="savePassword()">
-        <h2>שינוי סיסמה</h2>
-        <small>שינוי הסיסמה ינתק את החשבון מכל המכשירים.</small>
-        <label for="current">סיסמה נוכחית</label>
-        <input id="current" type="password" dir="ltr" autocomplete="current-password" required
-          formControlName="currentPassword" [readonly]="auth.busy()"
-          [attr.aria-invalid]="passwords.controls.currentPassword.touched && (passwords.controls.currentPassword.invalid)"
-          aria-describedby="current-error">
-        <small id="current-error" role="alert">
-          @if (passwords.controls.currentPassword.touched && passwords.controls.currentPassword.invalid) {
-            יש להזין את הסיסמה הנוכחית.
-          }
-        </small>
-        <label for="new">סיסמה חדשה</label>
-        <input id="new" type="password" dir="ltr" autocomplete="new-password" required
-          formControlName="newPassword" [readonly]="auth.busy()"
-          [attr.aria-invalid]="passwords.controls.newPassword.touched && (passwords.controls.newPassword.invalid)"
-          aria-describedby="rules new-error">
-        <app-password-rules [value]="passwords.controls.newPassword.value" />
-        <small id="new-error" role="alert">
-          @if (passwords.controls.newPassword.touched && passwords.controls.newPassword.invalid) {
-            הסיסמה אינה עומדת בדרישות.
-          }
-        </small>
-        <label for="confirm">אימות הסיסמה החדשה</label>
-        <input id="confirm" type="password" dir="ltr" autocomplete="new-password" required
-          formControlName="confirmation" [readonly]="auth.busy()"
-          [attr.aria-invalid]="passwords.controls.confirmation.touched && (passwords.controls.confirmation.invalid || passwords.hasError('mismatch'))"
-          aria-describedby="match-error">
-        <small id="match-error" role="alert">
-          @if (passwords.controls.confirmation.touched && passwords.hasError('mismatch')) {
-            הסיסמאות אינן תואמות.
-          }
-        </small>
-        @if (passwordError()) { <p role="alert">{{ passwordError() }}</p> }
-        <button [disabled]="auth.busy()">שינוי סיסמה</button>
-      </form>
-      <p><a routerLink="/app">חזרה לאזור האישי</a></p>
-    }
-  </section>
-</main>
+<app-account-sheet back="/app">
+  <h1>הפרופיל שלי</h1>
+  @if (auth.user(); as user) {
+    <p>כתובת אימייל · <bdi dir="ltr">{{ user.email }}</bdi></p>
+    <form (ngSubmit)="saveName()" [formGroup]="nameGroup">
+      <label for="fullName">שם מלא</label>
+      <input id="fullName" autocomplete="name" formControlName="fullName" required
+        [readonly]="auth.busy()" [attr.aria-invalid]="name.invalid && name.touched" aria-describedby="name-error">
+      <small role="alert" id="name-error">
+        @if (name.touched && name.invalid) { יש להזין שם מלא עד 100 תווים ללא תווי בקרה. }
+        @if (nameError()) { אין אישור לשמירת השם. רעננו את הדף לבדיקה. }
+      </small>
+      <button matButton="filled" [disabled]="auth.busy()">שמירת שם</button>
+      @if (saved() && name.pristine) { <app-ui-state kind="success">השם נשמר בהצלחה.</app-ui-state> }
+    </form>
+    <form [formGroup]="passwords" (ngSubmit)="savePassword()">
+      <h2>שינוי סיסמה</h2>
+      <small>שינוי הסיסמה ינתק את החשבון מכל המכשירים.</small>
+      <label for="current">סיסמה נוכחית</label>
+      <input id="current" type="password" dir="ltr" autocomplete="current-password" required
+        formControlName="currentPassword" [readonly]="auth.busy()"
+        [attr.aria-invalid]="passwords.controls.currentPassword.touched && (passwords.controls.currentPassword.invalid)"
+        aria-describedby="current-error">
+      <small id="current-error" role="alert">
+        @if (passwords.controls.currentPassword.touched && passwords.controls.currentPassword.invalid) {
+          יש להזין את הסיסמה הנוכחית.
+        }
+      </small>
+      <label for="new">סיסמה חדשה</label>
+      <input id="new" type="password" dir="ltr" autocomplete="new-password" required
+        formControlName="newPassword" [readonly]="auth.busy()"
+        [attr.aria-invalid]="passwords.controls.newPassword.touched && (passwords.controls.newPassword.invalid)"
+        aria-describedby="rules new-error">
+      <app-password-rules [value]="passwords.controls.newPassword.value" />
+      <small id="new-error" role="alert">
+        @if (passwords.controls.newPassword.touched && passwords.controls.newPassword.invalid) {
+          הסיסמה אינה עומדת בדרישות.
+        }
+      </small>
+      <label for="confirm">אימות הסיסמה החדשה</label>
+      <input id="confirm" type="password" dir="ltr" autocomplete="new-password" required
+        formControlName="confirmation" [readonly]="auth.busy()"
+        [attr.aria-invalid]="passwords.controls.confirmation.touched && (passwords.controls.confirmation.invalid || passwords.hasError('mismatch'))"
+        aria-describedby="match-error">
+      <small id="match-error" role="alert">
+        @if (passwords.controls.confirmation.touched && passwords.hasError('mismatch')) {
+          הסיסמאות אינן תואמות.
+        }
+      </small>
+      @if (passwordError()) { <app-ui-state kind="error">{{ passwordError() }}</app-ui-state> }
+      <button matButton="filled" [disabled]="auth.busy()">שינוי סיסמה</button>
+    </form>
+    <p><a routerLink="/app">חזרה לאזור האישי</a></p>
+  }
+</app-account-sheet>

@@ -1,0 +1,36 @@
+:root {
+  --chocolate: #3d2418;
+  --olive: #454c32;
+  --sage: #879174;
+  --gold: #c3a477;
+  --beige: #e8d9c4;
+  --cream: #fbf7ef;
+  --error: #902d20;
+  --cover-gradient: radial-gradient(ellipse at top, #555e3d, var(--olive) 55%, #303721);
+  --field: white;
+  --ink: var(--chocolate);
+  --action: var(--olive);
+  --paper: var(--cream);
+  --body: Heebo, Arial, sans-serif;
+  --heading: "Frank Ruhl Libre", Georgia, serif;
+  --brand: Georgia, "Times New Roman", serif;
+  --unit: .25rem;
+  --space-sm: calc(2 * var(--unit));
+  --space-md: calc(3 * var(--unit));
+  --space-lg: calc(6 * var(--unit));
+  --space-xl: calc(8 * var(--unit));
+  --gap: calc(4 * var(--unit));
+  --gutter: clamp(1rem, 4vw, 3rem);
+  --radius: .5rem;
+  --panel-radius: 1rem;
+  --control: 3rem;
+  --line: 1px solid var(--beige);
+  --shadow: 0 1.25rem 4rem #3d24181a, 0 .25rem .75rem #3d241808;
+  --focus-color: var(--olive);
+  --focus-offset: 3px;
+  --text-size: 1rem;
+  --bold: 700;
+  --brand-size: clamp(1rem, 2.25vw, 1.65rem);
+  --slogan-size: 1.375rem;
+  --motion: 160ms;
+}

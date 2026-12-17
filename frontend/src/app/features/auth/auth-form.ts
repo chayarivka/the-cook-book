@@ -1,3 +1,6 @@
+import { MatButton } from '@angular/material/button';
+import { AccountSheet } from '../../shared/account-sheet';
+import { UiState } from '../../shared/ui-state/ui-state';
 import { PasswordRules } from './password-rules';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
@@ -18,9 +21,8 @@ function message(error: unknown) {
 }
 
 @Component({
-  imports: [PasswordRules, ReactiveFormsModule, RouterLink],
+  imports: [AccountSheet, UiState, MatButton, PasswordRules, ReactiveFormsModule, RouterLink],
   templateUrl: './auth-form.html',
-  styleUrl: './auth.css',
 })
 export class AuthForm {
   private readonly router = inject(Router);

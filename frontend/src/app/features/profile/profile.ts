@@ -1,3 +1,6 @@
+import { MatButton } from '@angular/material/button';
+import { AccountSheet } from '../../shared/account-sheet';
+import { UiState } from '../../shared/ui-state/ui-state';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
@@ -7,10 +10,8 @@ import { check, validName, validPassword } from '../auth/auth.validators';
 import { PasswordRules } from '../auth/password-rules';
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink, PasswordRules],
+  imports: [AccountSheet, UiState, MatButton, ReactiveFormsModule, RouterLink, PasswordRules],
   templateUrl: './profile.html',
-  styleUrl: '../auth/auth.css',
-  styles: ['form + form { border-top: 1px solid #c3a477; margin-top: 2rem; }'],
 })
 export class Profile {
   readonly auth = inject(AuthService);

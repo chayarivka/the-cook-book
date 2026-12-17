@@ -14,7 +14,8 @@
             "browser": "src/main.ts",
             "index": "src/index.html",
             "tsConfig": "tsconfig.app.json",
-            "styles": ["src/styles.css"],
+            "assets": [{ "glob": "**/*", "input": "public" }],
+            "styles": ["src/styles.css", "src/styles/material-theme.scss"],
             "outputPath": "dist/cookbook"
           },
           "configurations": {

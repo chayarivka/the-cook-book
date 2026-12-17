@@ -1,1 +1,13 @@
-body { margin: 0; font-family: Arial, sans-serif; }
+/* Only layout utilities. Keep native form defaults and Material's own reset. */
+@import "tailwindcss/utilities.css" layer(utilities) source(none);
+@import "./styles/tokens.css";
+@import "./styles/typography.css";
+@import "./styles/controls.css";
+@import "./styles/account.css";
+@source "./app";
+
+@theme inline {
+  --spacing: var(--unit);
+  --breakpoint-sm: 40rem;
+  --breakpoint-lg: 64rem;
+}
