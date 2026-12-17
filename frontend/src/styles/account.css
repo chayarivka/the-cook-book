@@ -1,5 +1,5 @@
 .account {
-  min-height: 100svh;
+  min-height: 100%;
   padding: var(--gutter);
   background: radial-gradient(ellipse at top, var(--paper), var(--beige));
 }
@@ -42,12 +42,13 @@
   z-index: -1;
 }
 .brand {
+  display: block;
   color: inherit;
   text-decoration: none;
   font: var(--brand-size)/1.3 var(--brand);
   letter-spacing: .09em;
 }
-.brand::before {
+.brand::before, .book::before {
   content: '';
   display: block;
   width: 3rem;
@@ -60,14 +61,7 @@
 .slogan { font: var(--bold) var(--slogan-size)/1.4 var(--heading); margin: var(--gap) 0 0; }
 @media (min-width: 48rem) {
   .sheet { grid-template-columns: 1.16fr 1fr; }
-  .sheet .cover { grid-area: 1 / 2; min-height: 32rem; }
-  .sheet .brand::before { width: 6rem; margin-bottom: var(--space-xl); }
+  .sheet .cover { display: grid; grid-area: 1 / 2; min-height: 32rem; }
   .sheet .cover::before { inset: 1.25rem; }
-  .sheet .slogan::before {
-    content: '';
-    display: block;
-    width: 4rem;
-    margin: var(--space-lg) auto;
-    border-top: 1px solid var(--gold);
-  }
 }
+.book::before { width: clamp(6rem, 16vw, 12rem); margin: 0; }

@@ -1,10 +1,10 @@
-main { min-height: 100svh; padding: 3rem var(--space-xl); }
-.brand { font-size: clamp(1.45rem, 6vw, 5rem); }
-.brand::before { width: clamp(5rem, 10vw, 8rem); margin-bottom: var(--space-lg); }
+h1 { margin: 0; }
+:host { display: grid; grid-template-columns: minmax(0, 1fr); }
+.cover { padding: 3rem var(--space-xl); }
+app-brand-logo { font-size: clamp(1.45rem, 6vw, 5rem); }
+app-brand-logo::before { width: clamp(5rem, 10vw, 8rem); margin-bottom: var(--space-lg); }
 .slogan { font-size: clamp(1.5rem, 3vw, 2.25rem); color: var(--beige); }
 nav { margin-block: var(--space-xl); }
-nav a { --action: var(--cream); --paper: var(--olive); }
-nav a:last-child { --action: transparent; --paper: var(--cream); border: 1px solid var(--gold); }
 app-ui-state {
   background: var(--cream);
   padding: var(--space-sm) var(--gap);

@@ -1,9 +1,6 @@
-<app-account-sheet back="/">
+<app-account-sheet>
   <h1>{{ registration ? 'יצירת חשבון' : 'התחברות' }}</h1>
-  @if (notice) { <app-ui-state kind="success">{{ notice }}</app-ui-state> }
-  @if (verificationFailed) {
-    <app-ui-state kind="error">לא הצלחנו לבדוק את מצב ההתחברות. <a routerLink="/app">נסו שוב</a></app-ui-state>
-  }
+  @if (notice(); as notice) { <app-ui-state kind="success">{{ notice }}</app-ui-state> }
   <form [formGroup]="form" (ngSubmit)="submit()" [attr.aria-busy]="busy()">
     @if (registration) {
       <label for="fullName">שם מלא</label>
@@ -32,7 +29,7 @@
     </button>
   </form>
   <p>
-    @if (registration) { כבר יש לכם חשבון? <a routerLink="/login">התחברות</a> }
-    @else { אין לכם חשבון? <a routerLink="/register">הרשמה</a> }
+    @if (registration) { כבר יש לכם חשבון? <a class="action-link" routerLink="/login">התחברות</a> }
+    @else { אין לכם חשבון? <a class="action-link" routerLink="/register">הרשמה</a> }
   </p>
 </app-account-sheet>

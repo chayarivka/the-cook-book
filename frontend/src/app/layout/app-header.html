@@ -1,0 +1,31 @@
+<header (keydown.escape)="closeMenu()">
+  <div class="bar on-dark flex flex-wrap items-center justify-between gap-4">
+    <a #home class="home" [routerLink]="auth.user() ? '/app' : '/'">
+      <app-brand-logo />
+    </a>
+    <button #toggle class="toggle" type="button" aria-controls="primary" [attr.aria-expanded]="open()"
+      (click)="open.set(!open())">{{ open() ? 'סגירה' : 'תפריט' }}</button>
+    <nav #navigation id="primary" aria-label="ניווט ראשי" [class.open]="open()"
+      class="flex flex-wrap items-center justify-center gap-4">
+      @if (auth.user()) {
+        <a routerLink="/app" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page">האזור האישי</a>
+        <a routerLink="/app/profile" routerLinkActive="current" ariaCurrentWhenActive="page">הפרופיל שלי</a>
+        <button matButton="filled" type="button" [disabled]="auth.busy()" (click)="logout()">
+          {{ signingOut() ? 'מתנתקים…' : 'התנתקות' }}
+        </button>
+      } @else {
+        <app-public-actions />
+      }
+    </nav>
+  </div>
+  @if (auth.status() === 'loading') {
+    <app-ui-state kind="loading">בודקים את מצב ההתחברות…</app-ui-state>
+  } @else if (auth.status() === 'error' || (auth.status() === 'unknown' && router.navigated)) {
+    <app-ui-state kind="error">מצב ההתחברות אינו ידוע.
+      <button matButton="filled" type="button" (click)="home.focus(); auth.restore()">נסו שוב</button>
+    </app-ui-state>
+  } @else if (failed() && auth.user()) {
+    <app-ui-state kind="error">לא התקבל אישור להתנתקות. נסו שוב או רעננו את הדף לבדיקת החיבור.</app-ui-state>
+  }
+</header>

@@ -1,4 +1,4 @@
-<app-account-sheet back="/app">
+<app-account-sheet>
   <h1>הפרופיל שלי</h1>
   @if (auth.user(); as user) {
     <p>כתובת אימייל · <bdi dir="ltr">{{ user.email }}</bdi></p>
@@ -50,6 +50,6 @@
       @if (passwordError()) { <app-ui-state kind="error">{{ passwordError() }}</app-ui-state> }
       <button matButton="filled" [disabled]="auth.busy()">שינוי סיסמה</button>
     </form>
-    <p><a routerLink="/app">חזרה לאזור האישי</a></p>
+    <p><a class="action-link" routerLink="/app">חזרה לאזור האישי</a></p>
   }
 </app-account-sheet>

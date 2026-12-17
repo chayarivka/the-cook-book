@@ -5,7 +5,8 @@ import { PasswordRules } from './password-rules';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { ActivatedRoute, NavigationEnd, NavigationSkipped, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
 import { check, validEmail, validName, validPassword } from './auth.validators';
 
@@ -30,10 +31,9 @@ export class AuthForm {
   private readonly destroy = inject(DestroyRef);
   private readonly auth = inject(AuthService);
   readonly registration = this.route.data['registration'] === true;
-  readonly verificationFailed = this.route.queryParams['verification'] === 'failed';
   readonly busy = signal(false);
   readonly error = signal('');
-  readonly notice = this.successMessage();
+  readonly notice = signal('');
   readonly form = new FormGroup({
     fullName: new FormControl('', { nonNullable: true, validators: this.registration ? check(validName) : [] }),
     email: new FormControl('', { nonNullable: true, validators: check(validEmail) }),
@@ -42,13 +42,25 @@ export class AuthForm {
     }),
   });
 
-  private successMessage() {
-    const state = this.router.currentNavigation()?.extras.state;
-    if (state?.['passwordChanged']) return 'הסיסמה שונתה בהצלחה. כל ההתחברויות נותקו. התחברו מחדש.';
-    if (state?.['unconfirmed']) return 'לא ניתן לאשר אם הסיסמה שונתה. התחברו מחדש כדי לבדוק.';
-    if (state?.['registered']) return 'החשבון נוצר בהצלחה. כעת אפשר להתחבר.';
-    if (state?.['expired']) return 'תוקף ההתחברות פג. יש להתחבר מחדש.';
-    if (state?.['loggedOut']) return 'התנתקתם בהצלחה.';
+  constructor() {
+    // Angular can reuse this form or skip navigation when logout targets /login.
+    this.router.events.pipe(takeUntilDestroyed()).subscribe(event => {
+      if (!(event instanceof NavigationEnd || event instanceof NavigationSkipped)) return;
+      const state = this.router.currentNavigation()?.extras.state;
+      if (state?.['loggedOut']) {
+        this.form.reset();
+        this.error.set('');
+      }
+      if (state) this.notice.set(this.successMessage(state));
+    });
+  }
+
+  private successMessage(state: Record<string, unknown>) {
+    if (state['passwordChanged']) return 'הסיסמה שונתה בהצלחה. כל ההתחברויות נותקו. התחברו מחדש.';
+    if (state['unconfirmed']) return 'לא ניתן לאשר אם הסיסמה שונתה. התחברו מחדש כדי לבדוק.';
+    if (state['registered']) return 'החשבון נוצר בהצלחה. כעת אפשר להתחבר.';
+    if (state['expired']) return 'תוקף ההתחברות פג. יש להתחבר מחדש.';
+    if (state['loggedOut']) return 'התנתקתם בהצלחה.';
     return '';
   }
 

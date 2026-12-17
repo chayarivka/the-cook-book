@@ -19,11 +19,10 @@ input[aria-invalid=true] { border-color: var(--error); }
 [role=alert] { color: var(--error); }
 [role=status] { color: var(--olive); }
 body [matButton] {
-  min-height: var(--control);
   transition: background-color var(--motion);
   text-decoration: none;
 }
-body button[matButton]:enabled:hover { background-color: var(--chocolate); }
+body button[matButton]:enabled:hover { background-color: var(--action-hover, var(--chocolate)); }
 body [matButton]:disabled { cursor: wait; }
 @media (prefers-reduced-motion: reduce) {
   mat-spinner { display: none; }
@@ -32,3 +31,9 @@ body [matButton]:disabled { cursor: wait; }
     animation-duration: 0s !important;
   }
 }
+
+header a, .action-link, button, body [matButton] { min-width: var(--control); min-height: var(--control); }
+header a, .action-link { display: inline-flex; align-items: center; justify-content: center; }
+body a.current { text-decoration: underline; text-underline-offset: var(--unit); }
+.on-dark [matButton] { --action: var(--cream); --paper: var(--olive); }
+.on-dark .outlined { --action: transparent; --paper: var(--cream); border: 1px solid var(--gold); }

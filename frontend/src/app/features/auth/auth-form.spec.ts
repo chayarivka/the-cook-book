@@ -5,7 +5,6 @@ import { RouterTestingHarness } from '@angular/router/testing';
 import { afterEach, beforeEach, expect, it } from 'vitest';
 import { appConfig } from '../../app.config';
 import { AuthForm } from './auth-form';
-import { AuthenticatedHome } from './authenticated-home';
 
 let http: HttpTestingController;
 let harness: RouterTestingHarness;
@@ -42,7 +41,7 @@ it('shows requirements and errors, then registers without signing in or carrying
   expect(harness.routeNativeElement?.querySelector<HTMLInputElement>('#password')?.value).toBe('');
 });
 
-it('handles invalid login in place, then opens the protected page and confirms logout', async () => {
+it('handles invalid login in place, then opens the protected page', async () => {
   const form = await harness.navigateByUrl('/login', AuthForm);
   form.form.patchValue({ email: user.email, password });
   const invalid = form.submit();
@@ -56,15 +55,4 @@ it('handles invalid login in place, then opens the protected page and confirms l
   await success;
   harness.detectChanges();
   expect(TestBed.inject(Router).url).toBe('/app');
-  const home = await harness.navigateByUrl('/app', AuthenticatedHome);
-  const failed = home.logout();
-  http.expectOne('/api/auth/logout').flush({}, { status: 503, statusText: 'Unavailable' });
-  await failed;
-  expect(home.failed()).toBe(true);
-  expect(TestBed.inject(Router).url).toBe('/app');
-  const done = home.logout();
-  http.expectOne('/api/auth/logout').flush(null, { status: 204, statusText: 'No Content' });
-  await done;
-  harness.detectChanges();
-  expect(harness.routeNativeElement?.textContent).toContain('התנתקתם בהצלחה');
 });

@@ -1,10 +1,13 @@
-<main class="cover grid place-content-center justify-items-center">
-  <h1 class="brand" lang="en" dir="ltr">THE COOK BOOK</h1>
+<div class="cover on-dark grid place-content-center justify-items-center">
+  <h1><app-brand-logo /></h1>
   <p class="slogan">לכל מתכון יש סיפור</p>
   <p>ברוכים הבאים לספר המתכונים האישי שלכם</p>
   <nav class="flex flex-wrap justify-center gap-4" aria-label="חשבון">
-    <a matButton="filled" routerLink="/login">התחברות</a>
-    <a matButton="filled" routerLink="/register">הרשמה</a>
+    @if (auth.user()) {
+      <a matButton="filled" routerLink="/app">לאזור האישי</a>
+    } @else {
+      <app-public-actions />
+    }
   </nav>
   <app-ui-state [kind]="status() === 'connected' ? 'success' : status() === 'error' ? 'error' : 'loading'">
     @switch (status()) {
@@ -13,4 +16,4 @@
       @case ('error') { אין חיבור לשרת. נסו לרענן את הדף. }
     }
   </app-ui-state>
-</main>
+</div>
