@@ -1,0 +1,14 @@
+@page {
+  size: A4;
+  margin: 16mm 18mm 20mm;
+  @bottom-right { content: counter(page); font: 10pt Heebo; }
+}
+body { background: white; font-size: 12pt; line-height: 1.5; }
+header { text-align: center; color: var(--olive); border-bottom: 1pt solid var(--gold); font: 15pt var(--brand); }
+img { display: block; width: 110mm; margin: 5mm auto; }
+h1, h2 { color: var(--olive); break-after: avoid; margin-block: 3mm; }
+h1 { font-size: 21pt; }
+h2 { font-size: 16pt; }
+p { margin-top: 2mm; white-space: pre-line; orphans: 2; widows: 2; }
+div, footer { break-inside: avoid; }
+footer { white-space: pre-line; margin-top: 5mm; font: 9pt Heebo; }
