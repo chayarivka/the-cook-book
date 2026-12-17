@@ -1,19 +1,47 @@
-<div class="cover on-dark grid place-content-center justify-items-center">
-  <h1><app-brand-logo /></h1>
-  <p class="slogan">לכל מתכון יש סיפור</p>
-  <p>ברוכים הבאים לספר המתכונים האישי שלכם</p>
-  <nav class="flex flex-wrap justify-center gap-4" aria-label="חשבון">
-    @if (auth.user()) {
-      <a matButton="filled" routerLink="/app">לאזור האישי</a>
-    } @else {
-      <app-public-actions />
-    }
-  </nav>
-  <app-ui-state [kind]="status() === 'connected' ? 'success' : status() === 'error' ? 'error' : 'loading'">
-    @switch (status()) {
-      @case ('loading') { בודקים את החיבור לשרת… }
-      @case ('connected') { החיבור לשרת פעיל }
-      @case ('error') { אין חיבור לשרת. נסו לרענן את הדף. }
-    }
-  </app-ui-state>
-</div>
+<section class="hero on-dark grid lg:grid-cols-2">
+  <div class="intro">
+    <h1><app-brand-logo /></h1>
+    <p class="slogan">לכל מתכון יש סיפור</p>
+    <p>ברוכים הבאים לספר המתכונים האישי שלכם.<br>
+      מקום אחד לשמור בו את המתכונים האהובים עליכם, לארגן אותם ולחזור אליהם בכל פעם שמתחשק לבשל.</p>
+    <nav aria-label="חשבון">
+      @if (auth.user()) {
+        <a matButton="filled" routerLink="/app">לאזור האישי</a>
+      } @else {
+        <app-public-actions primary="register" />
+      }
+    </nav>
+  </div>
+  <img src="/images/landing/croissant.webp" width="800" height="800"
+       fetchpriority="high" alt="שלושה קרואסונים זהובים על צלחת לבנה">
+</section>
+
+<section class="benefits">
+  <h2>ספר המתכונים שלכם</h2>
+  <p>המתכונים שאתם אוהבים, במקום אחד שהוא רק שלכם.</p>
+  <ul class="grid sm:grid-cols-3">
+    <li>
+      <h3>הכול במקום אחד</h3>
+      <p>אספו את המתכונים האהובים עליכם בספר אישי אחד, שתמיד נעים לחזור אליו.</p>
+    </li>
+    <li>
+      <h3>סדר שמתאים לכם</h3>
+      <p>ארגנו את המתכונים שלכם בדרך שנוחה לכם, כדי למצוא בקלות את מה שמתחשק להכין.</p>
+    </li>
+    <li>
+      <h3>שלכם בלבד</h3>
+      <p>ספר המתכונים שלכם פרטי. רק לכם יש גישה למתכונים ששמרתם.</p>
+    </li>
+  </ul>
+</section>
+
+<section class="closing grid sm:grid-cols-2">
+  <img src="/images/landing/crepe.webp" width="899" height="619"
+       loading="lazy" alt="קרפים דקים מקופלים על צלחת">
+  <div>
+    <h2>הטעמים שנשארים איתנו</h2>
+    <p>יש מתכונים שמזכירים לנו בית, ארוחה משפחתית או רגע מיוחד.
+      ספר המתכונים האישי שלכם הוא המקום לשמור את כל הטעמים האלה, יחד.</p>
+    <a href="/images/landing/LICENSES.md">קרדיט ורישיון לתצלומים</a>
+  </div>
+</section>

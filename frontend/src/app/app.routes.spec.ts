@@ -16,22 +16,21 @@ beforeEach(() => {
 
 afterEach(() => http.verify());
 
-it('opens the public welcome screen and updates the live status', async () => {
+it('presents a private cookbook without a health probe', async () => {
   const harness = await RouterTestingHarness.create('/');
   const page = harness.routeNativeElement!;
+  expect(page.querySelectorAll('h1')).toHaveLength(1);
   expect(page.querySelector('h1')?.textContent).toBe('THE COOK BOOK');
-  expect(page.textContent).toContain('ברוכים הבאים');
-  const status = page.querySelector('[role="status"]')!;
-  expect(status.textContent).toContain('בודקים');
-  http.expectOne('/api/health').flush({ status: 'ok' });
-  harness.detectChanges();
-  expect(status.textContent).toContain('החיבור לשרת פעיל');
+  expect(page.textContent).toContain('לכל מתכון יש סיפור');
+  expect(page.textContent).toContain('ספר המתכונים שלכם פרטי');
+  expect(page.querySelectorAll('li')).toHaveLength(3);
+  expect(page.querySelectorAll('img[src^="/images/landing/"][alt]')).toHaveLength(2);
+  expect(page.querySelector('app-ui-state')).toBeNull();
+  http.expectNone('/api/health');
 });
 
-it('redirects an unknown route home and displays connection errors', async () => {
-  const harness = await RouterTestingHarness.create('/missing');
+it('redirects an unknown route home without checking server health', async () => {
+  await RouterTestingHarness.create('/missing');
   expect(TestBed.inject(Router).url).toBe('/');
-  http.expectOne('/api/health').error(new ProgressEvent('error'));
-  harness.detectChanges();
-  expect(harness.routeNativeElement?.textContent).toContain('אין חיבור לשרת');
+  http.expectNone('/api/health');
 });

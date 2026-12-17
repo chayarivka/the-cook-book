@@ -34,3 +34,10 @@ it('rejects unexpected responses even with HTTP 200', () => {
   http.expectOne('/custom/health').flush({ status: 'unknown' });
   expect(states).toEqual(['loading', 'error']);
 });
+
+it('reports network failure after loading', () => {
+  const states: string[] = [];
+  TestBed.inject(HealthService).check().subscribe(state => states.push(state));
+  http.expectOne('/custom/health').error(new ProgressEvent('error'));
+  expect(states).toEqual(['loading', 'error']);
+});

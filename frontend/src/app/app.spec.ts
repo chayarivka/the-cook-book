@@ -75,9 +75,20 @@ it('renders one shell and closes the mobile disclosure on Escape or navigation',
   expect(toggle.getAttribute('aria-expanded')).toBe('false');
 });
 
+it('emphasizes login in the header and registration in the landing hero', async () => {
+  await visit('/');
+  http.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' });
+  await fixture.whenStable();
+
+  expect(root.querySelector('header nav a:not(.outlined)')?.getAttribute('href')).toBe('/login');
+  expect(root.querySelector('header nav a.outlined')?.getAttribute('href')).toBe('/register');
+  expect(root.querySelector('main nav a:not(.outlined)')?.getAttribute('href')).toBe('/register');
+  expect(root.querySelector('main nav a.outlined')?.getAttribute('href')).toBe('/login');
+});
+
 it('shares pending restoration with the guard and shows only current account destinations', async () => {
   await visit('/');
-  http.expectOne('/api/health').flush({ status: 'ok' });
+  http.expectNone('/api/health');
   const pending = http.expectOne('/api/auth/me');
   const navigation = visit('/app/profile');
   pending.flush(user, { headers });
@@ -88,7 +99,7 @@ it('shares pending restoration with the guard and shows only current account des
   expect(root.querySelectorAll('[aria-current=page]')).toHaveLength(1);
   expect(root.querySelector('[aria-current=page]')?.getAttribute('href')).toBe('/app/profile');
   await visit('/');
-  http.expectOne('/api/health').flush({ status: 'ok' });
+  http.expectNone('/api/health');
   expect(root.querySelector('main nav a')?.getAttribute('href')).toBe('/app');
   expect(root.querySelectorAll('main nav a')).toHaveLength(1);
 });
