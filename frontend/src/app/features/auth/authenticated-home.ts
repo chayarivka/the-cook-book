@@ -12,6 +12,7 @@ import { AuthService } from '../../core/auth/auth.service';
         @if (auth.user(); as user) {
           <h1>שלום, <bdi>{{ user.fullName }}</bdi></h1>
           <p>התחברתם לספר המתכונים האישי שלכם.</p>
+          <p><a routerLink="/app/profile">הפרופיל שלי</a></p>
           @if (failed()) {
             <p role="alert">לא התקבל אישור להתנתקות. נסו שוב או רעננו את הדף לבדיקת החיבור.</p>
           }

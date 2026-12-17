@@ -44,7 +44,7 @@ async function account() {
     } },
     include: { items: true },
   });
-  const { token, jti } = await issueSession(user.id, testAuth.jwtKey);
+  const { token, jti } = await issueSession(user.id, 0, testAuth.jwtKey);
   return {
     userId: user.id, list: list.id, item: list.items[0].id,
     cookie: testAuth.cookieName + "=" + token,
@@ -130,7 +130,7 @@ it("rejects absent and expired sessions", async () => {
 });
 
 it("rejects a revoked session", async () => {
-  const { token, jti } = await issueSession(a.userId, testAuth.jwtKey);
+  const { token, jti } = await issueSession(a.userId, 0, testAuth.jwtKey);
   await service.logout(jti, new Date(Date.now() + lifetime * 1000));
   try {
     await read(a.list).set("Cookie", testAuth.cookieName + "=" + token).expect(401);
@@ -147,7 +147,7 @@ it("fails closed on revocation and resource query failures", async () => {
 });
 
 it("does not build an unscoped query when a filter is missing at runtime", () => {
-  const session = { userId: a.userId, jti: randomUUID(), expiresAt: new Date() };
+  const session = { sessionVersion: 0, userId: a.userId, jti: randomUUID(), expiresAt: new Date() };
   // @ts-expect-error Simulate an incomplete session from untyped code.
   expect(() => ownership({ ...session, userId: undefined }).owned(b.list)).toThrow(ResourceNotFound);
   // @ts-expect-error Prisma would otherwise omit the parent ID.

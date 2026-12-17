@@ -6,7 +6,7 @@ import { issueSession, verifySession } from "./session.js";
 
 export class AuthUnavailable extends Error {}
 
-async function withDatabase<T>(
+export async function withDatabase<T>(
   db: PrismaClient | undefined,
   operation: (client: PrismaClient) => Promise<T>,
 ) {
@@ -27,14 +27,14 @@ export function authService(db: PrismaClient | undefined, cost: number, jwtKey: 
     const matches = await bcrypt.compare(password, account?.passwordHash ?? await dummyHash);
     if (!matches || !account) return null;
     const { id, fullName } = account;
-    const session = await issueSession(id, jwtKey);
+    const session = await issueSession(id, account.sessionVersion, jwtKey);
     return { session, user: { id, fullName, email: account.email } };
   }
 
   async function identify(token: string) {
     const session = await verifySession(token, jwtKey);
     if (!session) return null;
-    const user = await withDatabase(db, client => activeUser(client, session.userId, session.jti));
+    const user = await withDatabase(db, client => activeUser(client, session.userId, session.jti, session.sessionVersion));
     return user && { session, user };
   }
 

@@ -21,7 +21,10 @@ export const authInterceptor: HttpInterceptorFn = (request, next) => {
     redirect: 'error',
     setHeaders: token && write ? { 'X-CSRF-Token': token } : {},
   })).pipe(tap({ error: error => {
-    if (token && error instanceof HttpErrorResponse && error.status === 401 && auth.expire(token)) {
+    if (!token || !(error instanceof HttpErrorResponse)) return;
+    const sessionChanged = error.status === 409 && error.error?.error === 'Session changed' &&
+      (path === 'users/me' || path === 'users/me/password');
+    if ((error.status === 401 || sessionChanged) && auth.expire(token)) {
       void router.navigateByUrl('/login', { replaceUrl: true, state: { expired: true } });
     }
   }}));

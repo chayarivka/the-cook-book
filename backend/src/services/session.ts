@@ -9,16 +9,17 @@ export const lifetime = 7200;
 const claims = z.object({
   sub: z.string().regex(/^[1-9]\d{0,9}$/).transform(Number).pipe(z.int().max(2147483647)),
   jti: z.uuidv4(),
+  sessionVersion: z.int().nonnegative().max(2147483647),
   iat: z.int().positive(),
   exp: z.int().positive(),
   iss: z.literal(issuer),
   aud: z.literal(audience),
 });
 
-export async function issueSession(userId: number, key: Buffer) {
+export async function issueSession(userId: number, sessionVersion: number, key: Buffer) {
   const jti = randomUUID();
   const now = Math.floor(Date.now() / 1000);
-  const token = await new SignJWT({})
+  const token = await new SignJWT({ sessionVersion })
     .setProtectedHeader({ alg: "HS256", typ: "JWT" })
     .setIssuer(issuer).setAudience(audience)
     .setSubject(String(userId)).setJti(jti)
@@ -41,7 +42,7 @@ export async function verifySession(token: string, key: Buffer) {
     if (!result.success) return null;
     const { sub, jti, exp, iat } = result.data;
     if (exp - iat !== lifetime) return null;
-    return { userId: sub, jti, expiresAt: new Date(exp * 1000) };
+    return { userId: sub, sessionVersion: result.data.sessionVersion, jti, expiresAt: new Date(exp * 1000) };
   } catch {
     return null;
   }

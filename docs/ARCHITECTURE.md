@@ -4,7 +4,7 @@ Single Git repository: frontend/ (Angular TypeScript), backend/ (Node.js Express
 ## Schema (logical names, see [Prisma models](../backend/prisma/schema.prisma))
 All IDs Int primary keys. FK relationships as indicated.
 - RevokedToken: jti (unique UUID), expiresAt (indexed). No raw JWT or user data.
-- Users: fullName, email unique, passwordHash, createdAt, updatedAt.
+- Users: fullName, email unique, passwordHash, sessionVersion (Int, default 0), createdAt, updatedAt.
 - Categories: userId FK, name, isDefault Boolean (protected uncategorized only), createdAt.
 - Recipes: userId FK, categoryId FK, name, description, imagePath nullable, preparationTime Int, servings Int, difficulty enum Easy/Medium/Hard, foodType enum Dairy/Meat/Pareve, isFavorite Boolean, createdAt, updatedAt.
 - Ingredients: userId FK, name.
@@ -65,3 +65,23 @@ Express proxy trust is off, so forwarded IP headers are ignored. Clients
 behind the development proxy may share a quota. Before production configure
 only trusted proxy addresses with sanitized forwarding headers and replace
 process-local counters with shared storage for multiple instances.
+
+### Profile and session versions
+
+Each new JWT carries the nonnegative integer sessionVersion read alongside
+the password hash at login. Authentication requires a matching User version
+on every protected request. After migration, existing users start at zero
+and tokens without a version require login again. Individual logout still
+uses RevokedToken.
+
+Both profile PATCH routes require Origin, authentication and CSRF. The server
+takes the owner from the session. Updating /users/me changes only fullName
+and returns id, fullName and email without invalidating sessions.
+For /users/me/password, verify currentPassword with bcrypt and validate
+newPassword using the registration policy. Limit failures to five per user
+per 15 minutes in the current process. One conditional update matches the
+user ID, version and previous hash, replaces the hash and increments the
+version. Only one concurrent change can win. All previous sessions then
+fail authentication, without writing individual revocations. Clear the cookie
+after the update and return 204. If the response is lost, require fresh
+verification and do not announce success or retry the mutation automatically.

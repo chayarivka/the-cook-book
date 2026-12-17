@@ -1,3 +1,4 @@
+import { IncorrectPassword, ProfileConflict } from "../services/users.js";
 import { ResourceNotFound } from "../repositories/ownership.js";
 import { AuthUnavailable } from "../services/auth.js";
 import { EmailConflict } from "../repositories/registration.js";
@@ -6,6 +7,14 @@ import type { ErrorRequestHandler } from "express";
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
     return next(error);
+  }
+  if (error instanceof IncorrectPassword) {
+    res.status(400).json({ error: "Incorrect current password" });
+    return;
+  }
+  if (error instanceof ProfileConflict) {
+    res.status(409).json({ error: "Session changed" });
+    return;
   }
   if (error instanceof ResourceNotFound) {
     res.status(404).json({ error: "Not found" });

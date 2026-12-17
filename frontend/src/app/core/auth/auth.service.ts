@@ -11,7 +11,8 @@ type Session = { status: 'authenticated'; user: User; csrf: string }
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-  private readonly base = inject(API_BASE_URL).replace(/\/$/, '') + '/auth';
+  private readonly api = inject(API_BASE_URL).replace(/\/$/, '');
+  private readonly base = this.api + '/auth';
   private readonly state = signal<Session>({ status: 'unknown' });
   readonly status = computed(() => this.state().status);
   readonly user = computed(() => {
@@ -87,6 +88,38 @@ export class AuthService {
         return true;
       } finally {
         if (this.status() === 'loading') this.state.set({ status: 'unknown' });
+      }
+    });
+  }
+
+  changeName(fullName: string) {
+    return this.update(async () => {
+      const state = this.state();
+      if (state.status !== 'authenticated') return false;
+      const user = await firstValueFrom(this.http.patch<User>(this.api + '/users/me', { fullName }));
+      if (state !== this.state() || user.id !== state.user.id) return false;
+      this.state.set({ ...state, user });
+      return true;
+    });
+  }
+
+  changePassword(currentPassword: string, newPassword: string) {
+    return this.update(async () => {
+      const token = this.csrf;
+      if (!token) return false;
+      try {
+        const response = await firstValueFrom(this.http.patch<void>(this.api + '/users/me/password',
+          { currentPassword, newPassword }, { observe: 'response' }));
+        if (response.status !== 204) throw new Error('Unconfirmed change');
+        return this.expire(token);
+      } catch (error) {
+        // A lost response may follow a committed password change. Never replay it.
+        if (token === this.csrf && (!(error instanceof HttpErrorResponse) ||
+            ![400, 401, 403, 429].includes(error.status))) {
+          this.generation++;
+          this.state.set({ status: 'unknown' });
+        }
+        throw error;
       }
     });
   }

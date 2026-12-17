@@ -1,3 +1,5 @@
+import { authService } from "./services/auth.js";
+import { userRoutes } from "./routes/users.js";
 import { ResourceNotFound } from "./repositories/ownership.js";
 import cors from "cors";
 import type { AuthConfig } from "./config/auth.js";
@@ -17,7 +19,7 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
   }, requireOrigin(config), cors({
     origin: config.origins,
     credentials: true,
-    methods: ["GET", "POST"],
+    methods: ["GET", "POST", "PATCH"],
     allowedHeaders: ["Content-Type", "X-CSRF-Token"],
     exposedHeaders: ["X-CSRF-Token"],
   }));
@@ -26,7 +28,9 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
     res.json({ status: "ok" });
   });
 
-  app.use("/api/auth", authRoutes(db, cost, config));
+  const service = authService(db, cost, config.jwtKey);
+  app.use("/api/auth", authRoutes(db, cost, config, service));
+  app.use("/api/users", userRoutes(db, cost, config, service));
 
   app.use((_req, _res, next) => {
     next(new ResourceNotFound());

@@ -1,3 +1,9 @@
+import type { ValidatorFn } from '@angular/forms';
+
+export function check(valid: (value: string) => boolean): ValidatorFn {
+  return control => valid(control.value) ? null : { invalid: true };
+}
+
 // Match the server's Zod email pattern, including its ASCII and domain rules.
 const address = /^(?:[A-Za-z0-9_'+\-]+\.)*[A-Za-z0-9_'+\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\-]*\.)+[A-Za-z]{2,}$/;
 

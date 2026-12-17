@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { randomUUID } from "node:crypto";
 import { expect, it } from "vitest";
 import type { Prisma } from "../src/generated/prisma/client.js";
@@ -132,3 +133,18 @@ check("blank list", f => f.tx.shoppingList.create({
 check("blank item", f => f.tx.shoppingListItem.create({
   data: { ...f.item, ingredientName: " " },
 }), "item_required");
+
+it("migrates existing users and defaults new sessions to version zero", async () => {
+  const migration = await readFile(new URL(
+    "../prisma/migrations/20261217000000_session_version/migration.sql", import.meta.url,
+  ), "utf8");
+  await db.$transaction(async tx => {
+    // Shadow User on this connection only. Never alter the shared test table.
+    await tx.$executeRaw`CREATE TEMP TABLE "User" (id INTEGER PRIMARY KEY) ON COMMIT DROP`;
+    await tx.$executeRaw`INSERT INTO pg_temp."User" VALUES (1)`;
+    await tx.$executeRawUnsafe(migration);
+    await tx.$executeRaw`INSERT INTO pg_temp."User" (id) VALUES (2)`;
+    const rows = await tx.$queryRaw`SELECT id, "sessionVersion" FROM pg_temp."User" ORDER BY id`;
+    expect(rows).toEqual([{ id: 1, sessionVersion: 0 }, { id: 2, sessionVersion: 0 }]);
+  });
+});

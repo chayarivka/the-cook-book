@@ -1,13 +1,10 @@
+import { PasswordRules } from './password-rules';
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, DestroyRef, inject, signal } from '@angular/core';
-import { FormControl, FormGroup, ReactiveFormsModule, ValidatorFn, Validators } from '@angular/forms';
+import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../core/auth/auth.service';
-import { passwordSize, validEmail, validName, validPassword } from './auth.validators';
-
-function check(valid: (value: string) => boolean): ValidatorFn {
-  return control => valid(control.value) ? null : { invalid: true };
-}
+import { check, validEmail, validName, validPassword } from './auth.validators';
 
 function message(error: unknown) {
   switch (error instanceof HttpErrorResponse ? error.status : -1) {
@@ -21,7 +18,7 @@ function message(error: unknown) {
 }
 
 @Component({
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [PasswordRules, ReactiveFormsModule, RouterLink],
   templateUrl: './auth-form.html',
   styleUrl: './auth.css',
 })
@@ -43,12 +40,10 @@ export class AuthForm {
     }),
   });
 
-  get size() {
-    return passwordSize(this.form.controls.password.value);
-  }
-
   private successMessage() {
     const state = this.router.currentNavigation()?.extras.state;
+    if (state?.['passwordChanged']) return 'הסיסמה שונתה בהצלחה. כל ההתחברויות נותקו. התחברו מחדש.';
+    if (state?.['unconfirmed']) return 'לא ניתן לאשר אם הסיסמה שונתה. התחברו מחדש כדי לבדוק.';
     if (state?.['registered']) return 'החשבון נוצר בהצלחה. כעת אפשר להתחבר.';
     if (state?.['expired']) return 'תוקף ההתחברות פג. יש להתחבר מחדש.';
     if (state?.['loggedOut']) return 'התנתקתם בהצלחה.';

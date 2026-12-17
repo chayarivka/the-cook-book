@@ -1,14 +1,14 @@
 import type { PrismaClient } from "../generated/prisma/client.js";
 
-const publicFields = { id: true, fullName: true, email: true } as const;
+export const publicFields = { id: true, fullName: true, email: true } as const;
 
 export function loginAccount(db: PrismaClient, email: string) {
-  return db.user.findFirst({ where: { email }, select: { ...publicFields, passwordHash: true } });
+  return db.user.findFirst({ where: { email }, select: { ...publicFields, sessionVersion: true, passwordHash: true } });
 }
 
-export async function activeUser(db: PrismaClient, userId: number, jti: string) {
+export async function activeUser(db: PrismaClient, userId: number, jti: string, sessionVersion: number) {
   if (await db.revokedToken.findUnique({ where: { jti } })) return null;
-  return db.user.findUnique({ where: { id: userId }, select: publicFields });
+  return db.user.findUnique({ where: { id: userId, sessionVersion }, select: publicFields });
 }
 
 export async function revoke(db: PrismaClient, jti: string, expiresAt: Date) {

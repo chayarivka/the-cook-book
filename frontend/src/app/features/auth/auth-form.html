@@ -23,12 +23,7 @@
         [attr.aria-invalid]="invalid('password')"
         [attr.aria-describedby]="registration ? 'rules password-error' : 'password-error'">
       @if (registration) {
-        <small id="rules">לפחות 15 תווים (נקודות קוד ביוניקוד) ועד 72 בתים בקידוד UTF-8.
-          אין להשתמש ברווחים בלבד או בתו NUL. רווחים בתחילת הסיסמה ובסופה נשמרים.
-          @if (size; as count) {
-            <br>הוזנו {{ count.points }} תווים, {{ count.bytes }} מתוך 72 בתים.
-          }
-        </small>
+        <app-password-rules [value]="form.controls.password.value" />
       }
       <small id="password-error" role="alert">
         @if (invalid('password')) { {{ registration ? 'הסיסמה אינה עומדת בדרישות.' : 'יש להזין סיסמה.' }} }

@@ -1,3 +1,4 @@
+import * as users from "../src/repositories/users.js";
 import { randomBytes, randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import { decodeJwt, SignJWT } from "jose";
@@ -96,7 +97,7 @@ it.each([false, true])("sets and clears host-only cookies, production=%s", async
   const { header, cookie, token, csrf } = await session(from);
   const claims = decodeJwt(token);
   expect(claims.exp! - claims.iat!).toBe(7200);
-  expect(Object.keys(claims).sort()).toEqual(["aud", "exp", "iat", "iss", "jti", "sub"]);
+  expect(Object.keys(claims).sort()).toEqual(["aud", "exp", "iat", "iss", "jti", "sessionVersion", "sub"]);
   revoked.push(claims.jti!);
   const response = await logout(cookie, csrf, from).expect(204);
   const cleared = response.headers["set-cookie"][0];
@@ -177,6 +178,7 @@ it("rejects expired, forged, malformed, modified and incorrectly scoped tokens",
     "malformed", token + "=", token + "abcd", await sign({ iat: now - 7201, exp: now - 1 }),
     await sign({}, "HS256", randomBytes(32)), await sign({}, "HS384"),
     await sign({ iss: "other" }), await sign({ aud: "other" }), await sign({ sub: "0" }),
+    await sign({ sessionVersion: undefined }), await sign({ sessionVersion: "0" }), await sign({ sessionVersion: -1 }),
     await sign({ jti: undefined }), await sign({ exp: now + 86400 }),
     await sign({ iat: now + 60, exp: now + 7260 }),
   ]) {
@@ -217,4 +219,129 @@ it("rejects authenticated writes without Origin even with a valid CSRF token", a
   await request(app).post("/api/auth/logout").set("Cookie", a.cookie)
     .set("X-CSRF-Token", a.csrf).expect(403);
   await me(a.cookie).expect(200);
+});
+
+type ClientSession = Awaited<ReturnType<typeof session>>;
+const profile = "/api/users/me";
+const passwordPath = profile + "/password";
+function patch(client: ClientSession, path = profile) {
+  return request(app).patch(path).set("Origin", origin).set("Cookie", client.cookie)
+    .set("X-CSRF-Token", client.csrf);
+}
+
+it("limits profile writes to the authenticated user and preserves both sessions on rename", async () => {
+  const a = await session();
+  const b = await session();
+  const other = await db.user.create({
+    data: { email: randomUUID() + "@example.test", passwordHash: await bcrypt.hash(password, 10), fullName },
+    select: { id: true, email: true },
+  });
+  try {
+    const foreign = await login(other.email).expect(200);
+    const cookie = foreign.headers["set-cookie"][0].split(";")[0];
+    await patch(a).send({ userId: other.id, fullName: "Changed" }).expect(400);
+    await patch(a).send({ email: other.email, fullName: "Changed" }).expect(400);
+    await patch(a, passwordPath).send({ userId: other.id, currentPassword: password, newPassword: wrong }).expect(400);
+    await patch(a).send({ fullName: " \t " }).expect(400);
+    const expected = { id, email, fullName: "רות" };
+    await patch(a).send({ fullName: " רות " }).expect(200, expected);
+    for (const client of [a, b]) await me(client.cookie).expect(200, expected);
+    await me(cookie).expect(200, { ...other, fullName });
+  } finally {
+    await db.user.delete({ where: { id: other.id } });
+    await db.user.update({ where: { id }, data: { fullName } });
+  }
+});
+
+it("requires authentication, CSRF and Origin on both profile endpoints", async () => {
+  const a = await session();
+  for (const path of [profile, passwordPath]) {
+    await request(app).patch(path).set("Origin", origin).expect(401);
+    await request(app).patch(path).set("Origin", origin).set("Cookie", a.cookie).expect(403);
+    await patch(a, path).set("Origin", "https://untrusted.invalid").expect(403);
+    await patch(a, path).unset("Origin").expect(403);
+  }
+});
+
+it("rejects bad current credentials and invalid replacements without ending the session", async () => {
+  const a = await session();
+  await patch(a, passwordPath).send({ currentPassword: wrong, newPassword: randomUUID() })
+    .expect(400, { error: "Incorrect current password" });
+  for (const newPassword of ["short", "א".repeat(37), " ".repeat(16), wrong + "\0"]) {
+    await patch(a, passwordPath).send({ currentPassword: password, newPassword }).expect(400);
+  }
+  await me(a.cookie).expect(200);
+  await login().expect(200);
+});
+
+it("counts password failures across sessions of the same user", async () => {
+  const clients = [await session(), await session()];
+  for (let i = 0; i < 6; i++) {
+    await patch(clients[i % 2], passwordPath).send({ currentPassword: wrong, newPassword: randomUUID() })
+      .expect(i < 5 ? 400 : 429);
+  }
+});
+
+it("keeps the password and sessions intact when persistence fails", async () => {
+  const a = await session();
+  vi.spyOn(users, "replacePassword").mockRejectedValueOnce(new Error("internal diagnostic"));
+  const result = await patch(a, passwordPath).send({ currentPassword: password, newPassword: wrong })
+    .expect(503, { error: "Authentication unavailable" });
+  expect(result.headers["set-cookie"]).toBeUndefined();
+  await me(a.cookie).expect(200);
+  await login().expect(200);
+});
+
+it("commits only one simultaneous password change and rejects all older sessions", async () => {
+  const clients = [await session(), await session()];
+  const original = await db.user.findUniqueOrThrow({ where: { id }, select: { passwordHash: true, sessionVersion: true } });
+  const replacements = [randomUUID(), randomUUID()];
+  try {
+    const results = await Promise.all(clients.map((client, i) => patch(client, passwordPath)
+      .send({ currentPassword: password, newPassword: replacements[i] })));
+    const winner = results.findIndex(r => r.status === 204);
+    expect(winner).toBeGreaterThanOrEqual(0);
+    expect([401, 409]).toContain(results[1 - winner].status);
+    expect(results[winner].text).toBe("");
+    expect(results[winner].headers["set-cookie"][0]).toContain("Expires=Thu, 01 Jan 1970");
+    for (const client of clients) {
+      await me(client.cookie).expect(401);
+      await patch(client).expect(401);
+      await patch(client, passwordPath).expect(401);
+      await logout(client.cookie, client.csrf).expect(401);
+      const jti = decodeJwt(client.token).jti!;
+      expect(await db.revokedToken.count({ where: { jti } })).toBe(0);
+    }
+    await login().expect(401);
+    await login(email, replacements[1 - winner]).expect(401);
+    const fresh = await login(email, replacements[winner]).expect(200, { id, email, fullName });
+    await me(fresh.headers["set-cookie"][0].split(";")[0]).expect(200);
+    const current = await db.user.findUniqueOrThrow({ where: { id }, select: { sessionVersion: true } });
+    expect(current.sessionVersion).toBe(original.sessionVersion + 1);
+  } finally {
+    await db.user.update({ where: { id }, data: original });
+  }
+});
+
+it("blocks a rename authenticated before a concurrent password change committed", async () => {
+  const a = await session();
+  const b = await session();
+  const original = await db.user.findUniqueOrThrow({
+    where: { id }, select: { fullName: true, passwordHash: true, sessionVersion: true },
+  });
+  const rename = users.rename;
+  vi.spyOn(users, "rename").mockImplementationOnce(async (...args) => {
+    await patch(b, passwordPath).send({ currentPassword: password, newPassword: randomUUID() }).expect(204);
+    return rename(...args);
+  });
+  try {
+    await patch(a).send({ fullName: "Stale" }).expect(409, { error: "Session changed" });
+    const current = await db.user.findUniqueOrThrow({
+      where: { id }, select: { fullName: true, sessionVersion: true },
+    });
+    expect(current).toEqual({ fullName, sessionVersion: original.sessionVersion + 1 });
+    await me(a.cookie).expect(401);
+  } finally {
+    await db.user.update({ where: { id }, data: original });
+  }
 });
