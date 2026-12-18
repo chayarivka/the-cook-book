@@ -10,6 +10,7 @@
       @if (auth.user()) {
         <a routerLink="/app" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page">האזור האישי</a>
+        <a routerLink="/app/categories" routerLinkActive="current" ariaCurrentWhenActive="page">הקטגוריות שלי</a>
         <a routerLink="/app/profile" routerLinkActive="current" ariaCurrentWhenActive="page">הפרופיל שלי</a>
         <button matButton="filled" type="button" [disabled]="auth.busy()" (click)="logout()">
           {{ signingOut() ? 'מתנתקים…' : 'התנתקות' }}

@@ -1,3 +1,4 @@
+import { CategoryConflict, MissingDefault } from "../services/categories.js";
 import { IncorrectPassword, ProfileConflict } from "../services/users.js";
 import { ResourceNotFound } from "../repositories/ownership.js";
 import { AuthUnavailable } from "../services/auth.js";
@@ -7,6 +8,14 @@ import type { ErrorRequestHandler } from "express";
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
     return next(error);
+  }
+  if (error instanceof CategoryConflict) {
+    res.status(409).json({ error: error.message });
+    return;
+  }
+  if (error instanceof MissingDefault) {
+    res.status(503).json({ error: "Default category unavailable" });
+    return;
   }
   if (error instanceof IncorrectPassword) {
     res.status(400).json({ error: "Incorrect current password" });

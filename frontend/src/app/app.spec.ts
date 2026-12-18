@@ -95,7 +95,7 @@ it('shares pending restoration with the guard and shows only current account des
   await navigation;
   expect(root.querySelector('header .home')?.getAttribute('href')).toBe('/app');
   expect([...root.querySelectorAll('header nav a')].map(a => a.getAttribute('href')))
-    .toEqual(['/app', '/app/profile']);
+    .toEqual(['/app', '/app/categories', '/app/profile']);
   expect(root.querySelectorAll('[aria-current=page]')).toHaveLength(1);
   expect(root.querySelector('[aria-current=page]')?.getAttribute('href')).toBe('/app/profile');
   await visit('/');

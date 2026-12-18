@@ -31,6 +31,42 @@ MeasurementUnit values correspond to fixed units in SPEC. Normalize email and pe
 - GET /dashboard.
 Private image retrieval route and precise DTOs/error contracts to settle before implementation.
 
+## Personal categories (T14)
+
+The guarded, lazy Angular route `/app/categories` uses the shared session
+interceptor. All four endpoints require authentication. Writes also require
+an allowed Origin and the session CSRF token. The owner always comes from the
+authenticated session. The public fields of a category are `id`, `name` and
+`isDefault`.
+
+| Request | Success |
+| --- | --- |
+| GET /api/categories | 200 array, default first, then database name order and ID |
+| POST /api/categories | 201 created category |
+| PATCH /api/categories/:id | 200 renamed category |
+| DELETE /api/categories/:id | 204 after reassignment and deletion commit |
+
+POST and PATCH accept only a string `name`. Reject control characters and
+unpaired surrogates before trimming and collapsing whitespace. Count 1–80
+Unicode code points after cleaning and preserve case for display. PostgreSQL
+enforces per-owner uniqueness through `category_name_normalized`. Map Prisma
+P2002 to a duplicate only when the PostgreSQL adapter identifies that index.
+IDs must be positive decimal Int32 values without leading zeroes.
+
+Invalid input returns 400. Foreign and missing IDs both return 404.
+The 409 errors distinguish `Category already exists`, `Protected category`
+and `Category changed`. Check the default flag and constrain the final mutation
+by owner, ID and non-default status. The four regular starter categories are
+editable. A missing default aborts deletion with 503.
+
+In a serializable transaction, resolve the owned source and the owner's
+default, move only that owner's recipes in the source, then delete exactly
+one category. Retry the whole transaction only on P2034 (confirmed conflict
+or deadlock rollback), at most three attempts total. Report exhausted retries
+or a concurrent foreign key conflict as 409. Never replay ambiguous writes.
+The UI refreshes via GET after success and offers a manual refresh after
+uncertain delivery. It discards responses from a previous session.
+
 ## Security and reuse
 JWT in HttpOnly cookie, bcrypt hashes, short expiry, CSRF protection, login rate limit, HTTPS and Secure cookies in production, restricted CORS. See the authentication policy below. Server-side ownership on all private reads/writes, including images and nested IDs. Parameterized ORM access, validation, centralized errors, no secret logging. AuthMiddleware, ErrorMiddleware, reusable ownership checks and validators. Shared serving calculation rules and shopping aggregation logic; avoid duplicate implementations where feasible across client/server; confirm shared-code strategy before T24. RecipePdfService client-side. ImageStorageService stores unique validated uploads locally, DB stores identifier/path, uploads excluded from Git; private authorized access, cleanup on replacement/deletion, configurable directory. Cloud persistent volume or external storage later; no provider selected. Environment configuration for API origin, DB, JWT and storage; .env.example contains placeholders only. Test two-user isolation, CSRF, invalid inputs, transactions, uploads and business rules. Cloud deployment not authorized yet.
 

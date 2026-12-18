@@ -1,3 +1,4 @@
+import { categoryRoutes } from "./routes/categories.js";
 import { authService } from "./services/auth.js";
 import { userRoutes } from "./routes/users.js";
 import { ResourceNotFound } from "./repositories/ownership.js";
@@ -19,7 +20,7 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
   }, requireOrigin(config), cors({
     origin: config.origins,
     credentials: true,
-    methods: ["GET", "POST", "PATCH"],
+    methods: ["GET", "POST", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "X-CSRF-Token"],
     exposedHeaders: ["X-CSRF-Token"],
   }));
@@ -31,6 +32,7 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
   const service = authService(db, cost, config.jwtKey);
   app.use("/api/auth", authRoutes(db, cost, config, service));
   app.use("/api/users", userRoutes(db, cost, config, service));
+  app.use("/api/categories", categoryRoutes(db, config, service));
 
   app.use((_req, _res, next) => {
     next(new ResourceNotFound());

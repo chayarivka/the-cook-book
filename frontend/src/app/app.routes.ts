@@ -11,6 +11,11 @@ export const routes: Routes = [
   { path: 'register', loadComponent: form, data: { registration: true } },
   { path: 'login', loadComponent: form },
   {
+    path: 'app/categories',
+    canActivate: [authGuard],
+    loadComponent: () => import('./features/categories/categories').then(m => m.Categories),
+  },
+  {
     path: 'app/profile',
     canActivate: [authGuard],
     loadComponent: () => import('./features/profile/profile').then(m => m.Profile),

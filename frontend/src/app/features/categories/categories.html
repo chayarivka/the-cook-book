@@ -1,0 +1,65 @@
+@if (current()) {
+  <div class="page">
+    <h1>הקטגוריות שלי</h1>
+    <p>ארגנו את המתכונים שלכם בקטגוריות אישיות.</p>
+
+    <ng-template #editor>
+      <form (submit)="$event.preventDefault(); save()" (keydown.escape)="edit(null)" novalidate>
+        <div class="field">
+          <label for="category-name">{{ editing() ? 'שם חדש לקטגוריה' : 'הוספת קטגוריה חדשה' }}</label>
+          <input #input id="category-name" dir="auto" required autocomplete="off" placeholder="שם הקטגוריה"
+            [formControl]="name" [readOnly]="busy()" aria-describedby="category-error"
+            [attr.aria-invalid]="name.touched && name.invalid">
+        </div>
+        <div class="flex gap-2 flex-wrap">
+          <button matButton="filled" type="submit" [disabled]="busy()">{{ editing() ? 'שמירה' : 'הוספה' }}</button>
+          @if (editing()) {
+            <button matButton="filled" class="secondary" type="button" [disabled]="busy()" (click)="edit(null)">ביטול</button>
+          }
+        </div>
+        <small id="category-error" role="alert">@if (name.touched) { {{ name.getError('message') }} }</small>
+      </form>
+    </ng-template>
+
+    @if (!editing() && !refreshNeeded()) {
+      <div class="create"><ng-container [ngTemplateOutlet]="editor" /></div>
+    }
+    @if (success()) { <app-ui-state kind="success">{{ success() }}</app-ui-state> }
+    @if (pending()) { <app-ui-state kind="loading">{{ pending() }}</app-ui-state> }
+    @if (error()) {
+      <app-ui-state kind="error">{{ error() }}
+        @if (refreshNeeded()) {
+          <button matButton="filled" type="button" (click)="load()" [disabled]="busy()">רענון הרשימה</button>
+        }
+      </app-ui-state>
+    }
+
+    @if (items().length) {
+      <ul aria-label="קטגוריות" [attr.aria-busy]="!!pending()">
+        @for (row of items(); track row.id) {
+          <li class="flex flex-wrap items-center justify-between gap-2">
+            @if (editing()?.id === row.id) {
+              <ng-container [ngTemplateOutlet]="editor" />
+            } @else {
+              <bdi>{{ row.name }}</bdi>
+              @if (row.isDefault) {
+                <span>קטגוריית ברירת מחדל</span>
+              } @else {
+                <div class="flex flex-wrap gap-2">
+                  <button matButton="filled" class="secondary" type="button"
+                    [attr.aria-label]="'עריכה – ' + row.name"
+                    [disabled]="actionsDisabled()" (click)="edit(row)">עריכה</button>
+                  <button matButton="filled" class="secondary delete" type="button"
+                    [attr.aria-label]="'מחיקה – ' + row.name"
+                    [disabled]="actionsDisabled()" (click)="confirm(row)">מחיקה</button>
+                </div>
+              }
+            }
+          </li>
+        }
+      </ul>
+    } @else if (!pending() && !error()) {
+      <app-ui-state kind="empty">אין עדיין קטגוריות.</app-ui-state>
+    }
+  </div>
+}

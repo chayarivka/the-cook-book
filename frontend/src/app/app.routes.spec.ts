@@ -2,7 +2,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
 import { RouterTestingHarness } from '@angular/router/testing';
-import { afterEach, beforeEach, expect, it } from 'vitest';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appConfig } from './app.config';
 
 let http: HttpTestingController;
@@ -33,4 +33,13 @@ it('redirects an unknown route home without checking server health', async () =>
   await RouterTestingHarness.create('/missing');
   expect(TestBed.inject(Router).url).toBe('/');
   http.expectNone('/api/health');
+});
+
+it('redirects anonymous category navigation before loading private data', async () => {
+  const harness = await RouterTestingHarness.create();
+  const navigate = harness.navigateByUrl('/app/categories');
+  await vi.waitFor(() => http.expectOne('/api/auth/me').flush({}, { status: 401, statusText: 'Unauthorized' }));
+  await navigate;
+  expect(TestBed.inject(Router).url).toBe('/login');
+  http.expectNone('/api/categories');
 });
