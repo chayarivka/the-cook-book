@@ -1,3 +1,4 @@
+import type { ImageStorageService } from "./imageStorage.js";
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import * as categories from "../repositories/categories.js";
@@ -16,7 +17,7 @@ const categoryForeignKey = z.object({
   }),
 });
 
-async function mutate<T>(operation: Promise<T>) {
+export async function mutate<T>(operation: Promise<T>) {
   try {
     return await operation;
   } catch (error) {
@@ -30,7 +31,7 @@ async function mutate<T>(operation: Promise<T>) {
   }
 }
 
-export function recipeService(db: PrismaClient | undefined) {
+export function recipeService(db: PrismaClient | undefined, storage?: ImageStorageService) {
   function client() {
     if (!db) throw new AuthUnavailable();
     return db;
@@ -57,6 +58,9 @@ export function recipeService(db: PrismaClient | undefined) {
     save,
     list: (session: Session) => snapshot(tx => recipes.list(tx, session)),
     get: (session: Session, id: number) => snapshot(tx => recipes.detail(tx, session, id)),
-    remove: (session: Session, id: number) => mutate(recipes.remove(client(), session, id)),
+    async remove(session: Session, id: number) {
+      const deleted = await mutate(recipes.remove(client(), session, id));
+      await storage?.cleanup(deleted.imagePath);
+    },
   };
 }

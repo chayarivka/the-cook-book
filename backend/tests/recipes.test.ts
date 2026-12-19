@@ -63,7 +63,7 @@ it("lists owned summaries, returns exact detail fields and reuses canonical ingr
   const { body } = await post().expect(201).expect("Cache-Control", "no-store");
   const { ingredients, steps, ...summary } = body;
   const { categoryId, ingredients: lines, steps: instructions, ...metadata } = payload();
-  expect(summary).toEqual({ ...metadata, category: { id: categoryId, name: "ללא קטגוריה" },
+  expect(summary).toEqual({ ...metadata, hasImage: false, category: { id: categoryId, name: "ללא קטגוריה" },
     id: expect.any(Number), createdAt: expect.any(String), updatedAt: expect.any(String) });
   expect(steps).toEqual(instructions.map((s, i) => ({ ...s, stepNumber: i + 1 })));
   expect(ingredients).toEqual([
@@ -152,6 +152,7 @@ it("replaces and renumbers children, preserving private state and exact decimals
   expect(body.steps).toEqual([{ instruction: "לאפות", stepNumber: 1 }, { instruction: "לערבב", stepNumber: 2 }]);
   expect(body.ingredients).toEqual([{ ...input.ingredients[0], ingredientId: expect.any(Number), sortOrder: 1 }]);
   expect(body).not.toHaveProperty("imagePath");
+  expect(body.hasImage).toBe(true);
   expect(body).not.toHaveProperty("isFavorite");
   expect(await db.recipe.findUnique({ where })).toMatchObject(data);
   await get(old.id).expect(200, body);

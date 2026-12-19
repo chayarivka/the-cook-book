@@ -6,11 +6,12 @@
     "node": ">=24"
   },
   "scripts": {
+    "images:reconcile": "node dist/scripts/reconcileImages.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --exclude tests/database.test.ts --exclude tests/registration.test.ts --exclude tests/auth.test.ts --exclude tests/authorization.test.ts --exclude tests/categories.test.ts --exclude tests/ingredients.test.ts --exclude tests/recipes.test.ts",
+    "test": "vitest run --exclude tests/database.test.ts --exclude tests/registration.test.ts --exclude tests/auth.test.ts --exclude tests/authorization.test.ts --exclude tests/categories.test.ts --exclude tests/ingredients.test.ts --exclude tests/recipes.test.ts --exclude tests/recipeImages.test.ts",
     "start": "node dist/server.js",
-    "test:db": "vitest run tests/database.test.ts tests/registration.test.ts tests/auth.test.ts tests/authorization.test.ts tests/categories.test.ts tests/ingredients.test.ts tests/recipes.test.ts",
+    "test:db": "vitest run tests/database.test.ts tests/registration.test.ts tests/auth.test.ts tests/authorization.test.ts tests/categories.test.ts tests/ingredients.test.ts tests/recipes.test.ts tests/recipeImages.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy"
   },
@@ -24,6 +25,7 @@
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "jose": "^6.3.1",
+    "sharp": "0.35.6",
     "zod": "^4.6.7"
   },
   "devDependencies": {

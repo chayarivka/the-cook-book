@@ -1,4 +1,4 @@
-import type { Prisma } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
 import type { Identity } from "../services/auth.js";
 import type { RecipeInput } from "../validators/recipes.js";
 import { ownership, requireOwned } from "./ownership.js";
@@ -6,6 +6,7 @@ import { ownership, requireOwned } from "./ownership.js";
 type Client = Prisma.TransactionClient;
 type Session = Identity["session"];
 const summary = {
+  imagePath: true,
   id: true, name: true, description: true, preparationTime: true, servings: true,
   difficulty: true, foodType: true, createdAt: true, updatedAt: true,
   category: { select: { id: true, name: true } },
@@ -63,5 +64,18 @@ export async function insertChildren(tx: Client, session: Session, recipeId: num
 }
 
 export function remove(db: Client, session: Session, id: number) {
-  return db.recipe.delete({ where: ownership(session).owned(id), select: { id: true } });
+  return db.recipe.delete({ where: ownership(session).owned(id), select: { imagePath: true } });
+}
+
+// Capture the superseded key under the same row lock as T16 parent updates.
+export async function image(db: Client, session: Session, id: number, lock = false) {
+  const owned = ownership(session).owned(id);
+  const [row] = await db.$queryRaw<{ imagePath: string | null }[]>`
+    SELECT "imagePath" FROM "Recipe" WHERE id = ${owned.id} AND "userId" = ${owned.userId}
+    ${lock ? Prisma.sql`FOR UPDATE` : Prisma.empty}`;
+  return requireOwned(row ?? null).imagePath;
+}
+
+export function assignImage(tx: Client, session: Session, id: number, imagePath: string | null) {
+  return tx.recipe.update({ where: ownership(session).owned(id), data: { imagePath }, select: { id: true } });
 }

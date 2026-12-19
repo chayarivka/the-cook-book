@@ -1,3 +1,4 @@
+import { ImageError } from "../services/imageProcessing.js";
 import { RecipeConflict } from "../services/recipes.js";
 import { CategoryConflict, MissingDefault } from "../services/categories.js";
 import { IncorrectPassword, ProfileConflict } from "../services/users.js";
@@ -9,6 +10,10 @@ import type { ErrorRequestHandler } from "express";
 export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, next) => {
   if (res.headersSent) {
     return next(error);
+  }
+  if (error instanceof ImageError) {
+    res.status(error.status).json({ error: error.message });
+    return;
   }
   if (error instanceof RecipeConflict) {
     res.status(409).json({ error: "Recipe changed" });

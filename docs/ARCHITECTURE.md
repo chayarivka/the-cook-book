@@ -1,5 +1,5 @@
 # Architecture
-Single Git repository: frontend/ (Angular TypeScript), backend/ (Node.js Express TypeScript), docs/, root AGENTS.md, README.md, .gitignore. Angular standalone feature-based architecture: core, shared, layout, features/{landing,auth,dashboard,recipes,categories,favorites,shopping-lists,profile}; lazy routes, Signals, Reactive Forms, guards, interceptors, HttpClient/RxJS; no NgRx. Tailwind CSS and selected Angular Material controls. Backend src/{controllers,services,repositories,routes,middlewares,validators,types,config,utils}, app.ts, server.ts; prisma/, uploads/, tests/, .env.example. Controllers handle HTTP, services business logic, repositories data access. Prisma PostgreSQL, transactions for multi-record writes. Zod, Helmet, cors, Multer, express-rate-limit, dotenv, bcrypt, Vitest, Supertest. Choose compatible versions at setup.
+Single Git repository: frontend/ (Angular TypeScript), backend/ (Node.js Express TypeScript), docs/, root AGENTS.md, README.md, .gitignore. Angular standalone feature-based architecture: core, shared, layout, features/{landing,auth,dashboard,recipes,categories,favorites,shopping-lists,profile}; lazy routes, Signals, Reactive Forms, guards, interceptors, HttpClient/RxJS; no NgRx. Tailwind CSS and selected Angular Material controls. Backend src/{controllers,services,repositories,routes,middlewares,validators,types,config,utils}, app.ts, server.ts; prisma/, uploads/, tests/, .env.example. Controllers handle HTTP, services business logic, repositories data access. Prisma PostgreSQL, transactions for multi-record writes. Zod, Helmet, cors, Sharp, express-rate-limit, dotenv, bcrypt, Vitest, Supertest. Choose compatible versions at setup.
 
 ## Schema (logical names, see [Prisma models](../backend/prisma/schema.prisma))
 All IDs Int primary keys. FK relationships as indicated.
@@ -24,12 +24,11 @@ MeasurementUnit values correspond to fixed units in SPEC. Normalize email and pe
 
 ## REST API (prefix /api)
 - POST /auth/register, /auth/login, /auth/logout; GET /auth/me; PATCH /users/me, /users/me/password.
-- GET/POST /recipes; GET/PUT/DELETE /recipes/:id; PATCH /recipes/:id/favorite; PUT/DELETE /recipes/:id/image. GET collection supports search/filter/sort/favorites.
+- GET/POST /recipes; GET/PUT/DELETE /recipes/:id; PATCH /recipes/:id/favorite; GET/PUT/DELETE /recipes/:id/image. GET collection supports search/filter/sort/favorites.
 - GET/POST /categories; PATCH/DELETE /categories/:id.
 - GET /ingredients (autocomplete).
 - GET/POST /shopping-lists; GET/PUT/DELETE /shopping-lists/:id; POST /shopping-lists/preview; POST /shopping-lists/:id/recipes; PATCH /shopping-lists/:id/items/:itemId.
 - GET /dashboard.
-Private image retrieval route and precise DTOs/error contracts to settle before implementation.
 
 ## Personal categories (T14)
 
@@ -209,6 +208,83 @@ serialized write wins. A stale submission can overwrite a more recent edit.
 Failures roll back parent, children and newly created catalog entries together.
 
 DELETE scopes the parent by owner and ID. PostgreSQL cascades to its lines
-and steps, preserving catalog ingredients and shopping snapshots. T17 must
-coordinate private image cleanup with successful deletion, including recovery
-from storage failures. T16 performs no file operations.
+and steps, preserving catalog ingredients and shopping snapshots. The same
+delete statement returns the former private image key for post-commit cleanup.
+
+## Private recipe images (T17)
+
+Recipe summaries and details expose only `hasImage` for the image association.
+It indicates a database reference, without a filesystem probe. A future client
+can use a local default asset when false. A normal recipe PUT preserves the
+association. Never accept imagePath from a client or expose uploads as static
+assets. Use the authenticated recipe ID routes below.
+
+| Method on /api/recipes/:id/image | Contract |
+| --- | --- |
+| PUT | Send a single raw JPEG, PNG or WebP with its matching Content-Type. Upload and replacement return 204. |
+| GET | Return private inline image/webp, no-store and nosniff. Use same-origin access or an authenticated CORS fetch. Absent image, absent recipe and foreign recipe return 404. |
+| DELETE | Clear the association. Return 204 even when already empty for an owned recipe. |
+
+Existing Origin and session CSRF rules apply to writes. Authentication, CSRF,
+owner lookup and two-slot process admission precede buffering. Use identity
+encoding and at most 5 MiB. Invalid content returns 400, unsupported media
+415, exceeded limits 413 and storage or processing unavailability 503.
+Recheck the association once if the file disappears during retrieval. A
+persistently missing referenced image requires investigation. A stream
+already opened for an authorized reader may finish after replacement.
+
+Sharp 0.35.6 (Apache-2.0) and native libvips (LGPL, see the platform package
+notices for all codecs) require platform-specific optional dependencies.
+Install on the target OS with Node 24 and retain applicable notices. Accept
+only still images up to 25 million pixels and 10,000 pixels per side. Decode,
+auto-orient, fit inside 2048 × 2048 without enlargement, strip metadata and
+encode quality-85 WebP, maximum 5 MiB. Revisit codecs and native advisories
+before upgrades. The two-slot limit is per process. Provide request timeouts,
+capacity monitoring and appropriate memory and disk limits in deployment.
+
+### Storage and consistency
+
+IMAGE_STORAGE_DIR defaults to uploads/recipes relative to backend. In production
+set an absolute external path on a private persistent volume. Use a dedicated
+application-owned directory (0700 on POSIX, private ACLs on Windows), trusted
+ancestors and a filesystem supporting same-directory hard links. Do not share
+the root with another application or database. Keep in-repository files under
+the ignored backend/uploads directory. Never use frontend or static output.
+Back up the database and volume together. No cloud provider is configured.
+
+Only UUID v4 .webp identifiers are associated with recipes. Write a private
+exclusive .part file, flush and close, publish via a no-overwrite hard link
+and remove the staging entry. Directory sync is skipped on Windows. The
+database and filesystem have separate commit boundaries. Process outside
+the transaction, then lock the owned recipe FOR UPDATE at READ COMMITTED,
+capture the actual previous identifier and update only the association.
+A confirmed failure before commit cleans the unassigned candidate. After an
+uncertain commit retain both candidates, check a new assignment when possible
+and never replay the mutation. Refresh recipe state after an uncertain response.
+After successful replacement, removal or recipe deletion, cleanup failure
+produces a warning without reversing success. A crash may leave orphan files.
+
+### Offline recovery
+
+From backend with the matching environment, build using npm run build.
+Verify that DATABASE_URL and IMAGE_STORAGE_DIR are the correct pair before
+proceeding. Back up both. Stop all API instances, jobs and other writers,
+drain pending requests and transactions, and prevent automatic restart.
+Independently verify that no writers remain and keep them stopped throughout.
+
+1. Run `npm run images:reconcile -- --dry-run` (also the default).
+2. Review missing references and eligibility counts. Investigate unexpected
+   results before applying. Restore missing active files from backup.
+3. Only with exclusive offline access run
+   `npm run images:reconcile -- --apply --offline-maintenance`.
+4. Repeat dry-run, resolve any failures, then restart. Recheck recent orphans
+   after 24 hours in a later maintenance window.
+
+The tool reads a complete counted REPEATABLE READ inventory in batches of
+500 before filesystem cleanup. Inventory errors abort cleanup. It skips
+unknown names, links, directories, referenced entries and files younger than
+24 hours. Missing references and removal failures yield a nonzero exit.
+The maintenance flag is an operator acknowledgement. Neither the flag nor
+file age proves quiescence. The script cannot detect all writers, wrong
+database/volume pairings or writes after the inventory snapshot. Running it
+online risks deleting an image between publication and database assignment.

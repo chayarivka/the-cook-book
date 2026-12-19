@@ -5,9 +5,13 @@ import { resourceId } from "../validators/resourceId.js";
 
 type Service = ReturnType<typeof recipeService>;
 
+function summary<T extends { imagePath: string | null }>({ imagePath, ...fields }: T) {
+  return { ...fields, hasImage: imagePath !== null };
+}
+
 function detail({ ingredients, ...recipe }: Awaited<ReturnType<Service["get"]>>) {
   return {
-    ...recipe,
+    ...summary(recipe),
     ingredients: ingredients.map(({ ingredient, quantity, ...line }) => ({
       ...line, name: ingredient.name, quantity: quantity?.toFixed() ?? null,
     })),
@@ -20,7 +24,7 @@ export function recipeController(service: Service) {
       res.status(400).json({ error: "Invalid recipe" });
       return;
     }
-    res.json(await service.list(res.locals.session));
+    res.json((await service.list(res.locals.session)).map(summary));
   };
 
   const get: RequestHandler = async (req, res) => {
