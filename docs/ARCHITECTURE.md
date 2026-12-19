@@ -151,3 +151,64 @@ when recipes are deleted.
 The T18 form can offer suggestions while allowing new free text. Discard
 superseded responses and clear suggestions on session changes. Only a
 successful recipe transaction persists new ingredients.
+
+## Personal recipe API (T16)
+
+All routes require the authenticated session. Mutations also require an allowed
+Origin and the session CSRF token. POST and PUT accept application/json up to
+2 MiB. Send compact UTF-8. A maximum-length recipe fits using literal Unicode,
+but escaping every supplementary character as a surrogate pair or adding
+excessive whitespace can exceed the byte limit (413).
+
+| Method and path | Success |
+| --- | --- |
+| GET /api/recipes | 200 array of owned summaries, newest created first then descending ID |
+| GET /api/recipes/:id | 200 detail |
+| POST /api/recipes | 201 detail and Location |
+| PUT /api/recipes/:id | 200 detail after full replacement of editable content |
+| DELETE /api/recipes/:id | 204, missing or foreign IDs give 404 |
+
+The collection accepts no query parameters and is unpaginated. Its response
+size grows with the owner's recipe count. Revisit pagination with the catalog.
+Path IDs are positive decimal Int32 values without leading zeros.
+
+POST and PUT share one strict body. Require name (1–150 Unicode code points),
+description (1–1000), positive Int32 categoryId, preparationTime in minutes and
+servings, difficulty (Easy, Medium, Hard), foodType (Dairy, Meat, Pareve),
+ingredients and steps (1–100 entries each). Recipe names may repeat. Allow the
+owner's default category. Descriptions and instructions preserve internal
+line breaks as LF. Steps contain only instruction (1–3000 code points).
+
+Ingredient lines require name (T15), unit (MeasurementUnit) and quantity.
+ToTaste and AsNeeded require explicit null. All other units including Pinch
+require positive decimal strings, 0.0001 through 99999999.9999, with an
+integer part, no extra leading zeros and at most four fractional digits.
+Reject signs, exponents and excess precision before the database can round.
+Repeated ingredients remain separate lines. Array order determines one-based
+sortOrder and stepNumber. Clients cannot submit IDs for lines or catalog
+ingredients, positions, owner, timestamps, image paths or favorite state.
+
+Summaries return id, name, description, category (id and name), preparationTime,
+servings, difficulty, foodType, createdAt and updatedAt. Details add ordered
+ingredients (ingredientId, canonical name, quantity, unit, sortOrder) and steps
+(stepNumber, instruction). Quantities use plain decimal strings without
+trailing fractional zeros, or null. Standalone GETs use REPEATABLE READ
+because Prisma loads related rows in separate queries.
+
+Invalid bodies return 400. Schema errors include up to 20 issues with
+allowlisted paths and zero-based array indexes. Codes are invalid_<field>,
+invalid_input or unexpected_fields. Unsupported media types return 415.
+Missing or foreign resources return 404. Confirmed write conflicts and the
+specific category foreign-key race return 409. No automatic mutation retries.
+
+Create and update use one READ COMMITTED transaction. Check category ownership,
+write the owned parent, resolve T15 names, replace children in bulk and read
+the saved detail before commit. PUT always updates the parent first to serialize
+child replacement and preserves imagePath, isFavorite and createdAt. Last
+serialized write wins. A stale submission can overwrite a more recent edit.
+Failures roll back parent, children and newly created catalog entries together.
+
+DELETE scopes the parent by owner and ID. PostgreSQL cascades to its lines
+and steps, preserving catalog ingredients and shopping snapshots. T17 must
+coordinate private image cleanup with successful deletion, including recovery
+from storage failures. T16 performs no file operations.

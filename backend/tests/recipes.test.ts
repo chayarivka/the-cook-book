@@ -1,0 +1,274 @@
+import { randomUUID } from "node:crypto";
+import request from "supertest";
+import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
+import { createApp } from "../src/app.js";
+import { Prisma } from "../src/generated/prisma/client.js";
+import * as repository from "../src/repositories/recipes.js";
+import * as categories from "../src/repositories/categories.js";
+import { csrfToken, issueSession } from "../src/services/session.js";
+import { db } from "./testDatabase.js";
+import { testAuth } from "./testAuth.js";
+
+const app = createApp(db, 10, testAuth);
+const url = "/api/recipes";
+const origin = testAuth.origins[0];
+const owners: number[] = [];
+
+async function account() {
+  const user = await db.user.create({
+    data: { fullName: "Test", email: randomUUID(), passwordHash: "unused",
+      categories: { create: { name: "ללא קטגוריה", isDefault: true } } },
+    include: { categories: true },
+  });
+  owners.push(user.id);
+  const { token, jti } = await issueSession(user.id, 0, testAuth.jwtKey);
+  const headers = { Origin: origin, Cookie: testAuth.cookieName + "=" + token,
+    "X-CSRF-Token": csrfToken(jti, testAuth.csrfKey) };
+  return { userId: user.id, categoryId: user.categories[0].id, headers };
+}
+let a: Awaited<ReturnType<typeof account>>;
+let b: typeof a;
+beforeAll(async () => { a = await account(); b = await account(); });
+afterEach(() => { vi.restoreAllMocks(); });
+afterAll(async () => {
+  const where = { userId: { in: owners } };
+  await db.recipe.deleteMany({ where });
+  await db.ingredient.deleteMany({ where });
+  await db.category.deleteMany({ where });
+  await db.user.deleteMany({ where: { id: where.userId } });
+});
+
+function payload(name = "לחם") {
+  return {
+    name, description: "לחם ביתי", servings: 8, preparationTime: 45, categoryId: a.categoryId,
+    foodType: "Pareve", difficulty: "Easy",
+    ingredients: [
+      { name: "Flour", quantity: "99999999.9999", unit: "Gram" },
+      { name: "מלח", quantity: null, unit: "ToTaste" },
+      { name: "flour", quantity: "1.2500", unit: "Cup" },
+    ],
+    steps: [{ instruction: "לערבב" }, { instruction: "לאפות" }],
+  };
+}
+const post = (body = payload()) => request(app).post(url).set(a.headers).send(body);
+const path = (id: number) => url + "/" + id;
+const get = (id: number) => request(app).get(path(id)).set(a.headers);
+const put = (id: number, body = payload()) => request(app).put(path(id)).set(a.headers).send(body);
+const remove = (id: number) => request(app).delete(path(id)).set(a.headers);
+const personal = (name: string) => db.category.create({ data: { name, userId: a.userId } });
+
+it("lists owned summaries, returns exact detail fields and reuses canonical ingredients", async () => {
+  const list = () => request(app).get(url).set(a.headers);
+  await list().expect(200, []);
+  const { body } = await post().expect(201).expect("Cache-Control", "no-store");
+  const { ingredients, steps, ...summary } = body;
+  const { categoryId, ingredients: lines, steps: instructions, ...metadata } = payload();
+  expect(summary).toEqual({ ...metadata, category: { id: categoryId, name: "ללא קטגוריה" },
+    id: expect.any(Number), createdAt: expect.any(String), updatedAt: expect.any(String) });
+  expect(steps).toEqual(instructions.map((s, i) => ({ ...s, stepNumber: i + 1 })));
+  expect(ingredients).toEqual([
+    { ...lines[0], ingredientId: expect.any(Number), sortOrder: 1 },
+    { ...lines[1], ingredientId: expect.any(Number), sortOrder: 2 },
+    { ...lines[2], ingredientId: ingredients[0].ingredientId, name: "Flour", quantity: "1.25", sortOrder: 3 },
+  ]);
+  await get(body.id).expect(200, body);
+  const second = await post().expect(201);
+  expect(second.headers.location).toBe(path(second.body.id));
+  expect(second.body.ingredients).toEqual(ingredients);
+  const result = await list().expect(200);
+  expect(result.body.map((r: { id: number }) => r.id)).toEqual([second.body.id, body.id]);
+  expect(result.body[1]).toEqual(summary);
+  await list().query({ userId: b.userId }).expect(400);
+});
+
+it("checks sessions, origins and CSRF for every write and permits PUT preflight", async () => {
+  await request(app).get(url).expect(401);
+  await request(app).get(path(1)).expect(401);
+  for (const method of ["post", "put", "delete"] as const) {
+    const call = () => request(app)[method](method === "post" ? url : path(1));
+    await call().set("Origin", origin).expect(401);
+    await call().set(a.headers).unset("Origin").expect(403);
+    await call().set(a.headers).set("Origin", "https://invalid.example").expect(403);
+    await call().set(a.headers).unset("X-CSRF-Token").expect(403);
+    await call().set(a.headers).set("X-CSRF-Token", b.headers["X-CSRF-Token"]).expect(403);
+  }
+  await request(app).options(path(1)).set("Origin", origin).set("Access-Control-Request-Method", "PUT")
+    .expect(204).expect("Access-Control-Allow-Methods", /PUT/);
+});
+
+it("isolates recipes, categories and protected fields with no unauthorized changes", async () => {
+  const { body } = await post().expect(201);
+  const foreign = { ...payload(), categoryId: b.categoryId };
+  await request(app).get(url).set(b.headers).expect(200, []);
+  await request(app).get(path(body.id)).set(b.headers).expect(404, { error: "Not found" });
+  await request(app).put(path(body.id)).set(b.headers).send(foreign).expect(404);
+  await request(app).delete(path(body.id)).set(b.headers).expect(404);
+  await post(foreign).expect(404);
+  await put(body.id, foreign).expect(404);
+  const bad = await request(app).put(path(body.id)).set(a.headers)
+    .send({ ...payload(), imagePath: "private", userId: b.userId, isFavorite: true, arbitrary: "private" }).expect(400);
+  expect(bad.text).not.toMatch(/arbitrary|private|imagePath|userId/);
+  expect(await db.ingredient.count({ where: { userId: b.userId } })).toBe(0);
+  await get(body.id).expect(200, body);
+});
+
+it("rejects malformed requests and excess precision without persistence", async () => {
+  for (const id of ["01", "0", "-1", "2147483648"]) await request(app).get(url + "/" + id).set(a.headers).expect(400);
+  await request(app).post(url).set(a.headers).type("text").send("test").expect(415);
+  await request(app).post(url).set(a.headers).type("json").send("{").expect(400);
+  const write = vi.spyOn(repository, "saveParent");
+  for (const patch of [{ quantity: "1.23456" }, { unit: "Ounce" }, { unit: "AsNeeded" }]) {
+    const input = payload();
+    Object.assign(input.ingredients[0], patch);
+    const { body } = await post(input).expect(400);
+    expect(body.issues[0].path.slice(0, 2)).toEqual(["ingredients", 0]);
+  }
+  expect(write).not.toHaveBeenCalled();
+});
+
+it("accepts maximum UTF-8 content and rejects a body above 2 MiB", async () => {
+  const input = payload("🍞".repeat(150));
+  input.description = "🍞".repeat(1000);
+  input.ingredients = Array(100).fill({ name: "🍞".repeat(120), quantity: "99999999.9999", unit: "Milliliter" });
+  input.steps = Array(100).fill({ instruction: "🍞".repeat(3000) });
+  const { body } = await post(input).expect(201);
+  expect(body.steps[99].stepNumber).toBe(100);
+  expect(body.ingredients[99].sortOrder).toBe(100);
+  await request(app).post(url).set(a.headers).type("json").send(" ".repeat(2 ** 21) + "{}").expect(413);
+});
+
+it("replaces and renumbers children, preserving private state and exact decimals", async () => {
+  const { body: old } = await post().expect(201);
+  const where = { id: old.id };
+  const data = { imagePath: "private-path", isFavorite: true };
+  await db.recipe.update({ where, data });
+  const input = payload("חדש");
+  input.categoryId = (await personal("bread")).id;
+  input.steps.reverse();
+  input.ingredients = [{ name: "Yeast", unit: "Pinch", quantity: "0.0001" }];
+  const { body } = await put(old.id, input).expect(200);
+  expect(body.category.id).toBe(input.categoryId);
+  expect(body.createdAt).toBe(old.createdAt);
+  expect(body.steps).toEqual([{ instruction: "לאפות", stepNumber: 1 }, { instruction: "לערבב", stepNumber: 2 }]);
+  expect(body.ingredients).toEqual([{ ...input.ingredients[0], ingredientId: expect.any(Number), sortOrder: 1 }]);
+  expect(body).not.toHaveProperty("imagePath");
+  expect(body).not.toHaveProperty("isFavorite");
+  expect(await db.recipe.findUnique({ where })).toMatchObject(data);
+  await get(old.id).expect(200, body);
+});
+
+it("cascades only owned children and retains catalog and other recipes", async () => {
+  const { body } = await post().expect(201);
+  const other = await post().expect(201);
+  await remove(body.id).expect(204);
+  const where = { recipeId: body.id };
+  expect(await db.recipeIngredient.count({ where })).toBe(0);
+  expect(await db.recipeStep.count({ where })).toBe(0);
+  expect(await db.ingredient.findUnique({ where: { id: body.ingredients[0].ingredientId } })).toBeTruthy();
+  await get(other.body.id).expect(200, other.body);
+  await get(body.id).expect(404);
+  await put(body.id).expect(404);
+  await remove(body.id).expect(404);
+});
+
+it.each(["create", "update"])("rolls back %s after real child inserts without replaying a timeout", async mode => {
+  const { body: before } = await post().expect(201);
+  const input = payload("rollback-" + mode);
+  input.categoryId = (await personal(input.name)).id;
+  input.ingredients[0].name = input.name;
+  input.steps.pop();
+  const original = repository.insertChildren;
+  const insert = vi.spyOn(repository, "insertChildren").mockImplementationOnce(async (...args) => {
+    await original(...args);
+    throw new Prisma.PrismaClientKnownRequestError("timeout", { code: "P1008", clientVersion: "test" });
+  });
+  await (mode === "create" ? post(input) : put(before.id, input)).expect(500, { error: "Internal server error" });
+  expect(insert).toHaveBeenCalledTimes(1);
+  const where = { userId: a.userId, name: input.name };
+  expect(await db.recipe.count({ where })).toBe(0);
+  expect(await db.ingredient.count({ where })).toBe(0);
+  await get(before.id).expect(200, before);
+});
+
+it("maps only the confirmed category FK race after the ownership check", async () => {
+  const category = await personal("race");
+  const original = categories.find;
+  vi.spyOn(categories, "find").mockImplementationOnce(async (...args) => {
+    const found = await original(...args);
+    await request(app).delete("/api/categories/" + category.id).set(a.headers).expect(204);
+    return found;
+  });
+  await post({ ...payload(), categoryId: category.id }).expect(409, { error: "Recipe changed" });
+  vi.spyOn(repository, "saveParent").mockRejectedValueOnce(new Prisma.PrismaClientKnownRequestError(
+    "unrelated", { clientVersion: "test", code: "P2003" },
+  ));
+  await post().expect(500);
+});
+
+it("keeps one GET snapshot even when a PUT commits after the snapshot starts", async () => {
+  const { body: old } = await post().expect(201);
+  const original = repository.detail;
+  vi.spyOn(repository, "detail").mockImplementationOnce(async (tx, session, id) => {
+    const [snapshot] = await tx.$queryRaw<{ level: string }[]>`SELECT current_setting('transaction_isolation') AS level`;
+    expect(snapshot.level).toBe("repeatable read");
+    await put(id, { ...payload("edited"), ingredients: [payload().ingredients[1]], steps: [{ instruction: "new" }] }).expect(200);
+    return original(tx, session, id);
+  });
+  await get(old.id).expect(200, old);
+  expect((await get(old.id)).body.name).toBe("edited");
+});
+
+// Start the competing HTTP request while the first transaction still holds
+// the parent row (PUT) or an uncommitted normalized ingredient key (POST).
+it.each(["create", "update", "delete"])("observes a blocked concurrent %s", async mode => {
+  const { body: old } = await post().expect(201);
+  const first = payload("first");
+  first.ingredients[0].name = "Race " + mode;
+  const second = payload("second");
+  second.ingredients = [{ name: first.ingredients[0].name.toUpperCase(), quantity: "2", unit: "Gram" }];
+  second.steps = [{ instruction: "second" }];
+  let pending!: Promise<request.Response>;
+  const original = repository.insertChildren;
+  vi.spyOn(repository, "insertChildren").mockImplementationOnce(async (...args) => {
+    const [tx] = args;
+    const [level] = await tx.$queryRaw<{ iso: string }[]>`SELECT current_setting('transaction_isolation') AS iso`;
+    expect(level.iso).toBe("read committed");
+    const next = mode === "create" ? post(second) : mode === "update" ? put(old.id, second) : remove(old.id);
+    pending = next.then(response => response);
+    await vi.waitFor(async () => {
+      const [row] = await tx.$queryRaw<{ blocked: boolean }[]>`
+        SELECT EXISTS (SELECT FROM pg_stat_activity WHERE pg_backend_pid() = ANY(pg_blocking_pids(pid))) AS blocked`;
+      expect(row.blocked).toBe(true);
+    }, { timeout: 2500 });
+    await original(...args);
+  });
+  const initial = await (mode === "create" ? post(first).expect(201) : put(old.id, first).expect(200));
+  const last = await pending;
+  if (mode === "delete") {
+    expect(last.status).toBe(204);
+    await get(old.id).expect(404);
+    return;
+  }
+  expect(last.status).toBe(mode === "create" ? 201 : 200);
+  expect(last.body.name).toBe("second");
+  expect(last.body.steps).toEqual([{ instruction: "second", stepNumber: 1 }]);
+  expect(last.body.ingredients).toEqual([{ ...second.ingredients[0], name: first.ingredients[0].name,
+    ingredientId: initial.body.ingredients[0].ingredientId, sortOrder: 1 }]);
+  await get(last.body.id).expect(200, last.body);
+});
+
+it("rejects stale sessions before access and unsupported IDs in nested writes", async () => {
+  const stale = await account();
+  await db.user.update({ where: { id: stale.userId }, data: { sessionVersion: { increment: 1 } } });
+  await request(app).get(url).set(stale.headers).expect(401);
+  await request(app).post(url).set(stale.headers).send(payload()).expect(401);
+  const input = payload();
+  const { body } = await request(app).post(url).set(a.headers).send({
+    ...input, ingredients: [{ ...input.ingredients[0], ingredientId: 99 }],
+    steps: [{ ...input.steps[0], id: 42 }],
+  }).expect(400);
+  expect(body.issues).toEqual([
+    { path: ["ingredients", 0], code: "unexpected_fields" },
+    { path: ["steps", 0], code: "unexpected_fields" },
+  ]);
+});

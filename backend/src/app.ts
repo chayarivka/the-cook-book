@@ -1,3 +1,4 @@
+import { recipeRoutes } from "./routes/recipes.js";
 import { ingredientRoutes } from "./routes/ingredients.js";
 import { categoryRoutes } from "./routes/categories.js";
 import { authService } from "./services/auth.js";
@@ -21,7 +22,7 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
   }, requireOrigin(config), cors({
     origin: config.origins,
     credentials: true,
-    methods: ["GET", "POST", "PATCH", "DELETE"],
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
     allowedHeaders: ["Content-Type", "X-CSRF-Token"],
     exposedHeaders: ["X-CSRF-Token"],
   }));
@@ -35,6 +36,7 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
   app.use("/api/users", userRoutes(db, cost, config, service));
   app.use("/api/categories", categoryRoutes(db, config, service));
   app.use("/api/ingredients", ingredientRoutes(db, config, service));
+  app.use("/api/recipes", recipeRoutes(db, config, service));
 
   app.use((_req, _res, next) => {
     next(new ResourceNotFound());
