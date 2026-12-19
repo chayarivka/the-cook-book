@@ -1,0 +1,149 @@
+@if (current()) {
+  <div class="page">
+    <h1>{{ id() ? 'עריכת מתכון' : 'הוספת מתכון' }}</h1>
+    <p>{{ id() ? 'עדכנו את פרטי המתכון, המרכיבים ושלבי ההכנה.' : 'שמרו את המתכון שלכם בספר המתכונים האישי.' }}</p>
+    @if (loading()) { <app-ui-state kind="loading">טוענים את פרטי המתכון…</app-ui-state> }
+    @if (!ready() && error()) {
+      <app-ui-state kind="error">{{ error() }}
+        @if (!invalidId) { <button type="button" matButton="filled" (click)="load()">נסו שוב</button> }
+        <a routerLink="/app">לאזור האישי</a>
+      </app-ui-state>
+    }
+    @if (ready()) {
+      <ng-template #issue let-control let-key="key">
+        <small [id]="key + '-error'" class="issue">@if (control.touched) { {{ control.getError('message') }} }</small>
+      </ng-template>
+      <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+        <fieldset [disabled]="busy()" class="contents">
+          <section class="top">
+            <div>
+              <h2>פרטי המתכון</h2>
+              <small>כל השדות חובה מלבד התמונה</small>
+              <label for="name">שם המתכון</label>
+              <input id="name" formControlName="name" dir="auto" required aria-describedby="name-error"
+                [attr.aria-invalid]="fields.name.touched && fields.name.invalid">
+              <ng-container *ngTemplateOutlet="issue; context: {$implicit: fields.name, key: 'name'}" />
+              <label for="description">תיאור קצר</label>
+              <textarea id="description" formControlName="description" dir="auto" rows="3" required aria-describedby="description-error"
+                [attr.aria-invalid]="fields.description.touched && fields.description.invalid"></textarea>
+              <ng-container *ngTemplateOutlet="issue; context: {$implicit: fields.description, key: 'description'}" />
+              <label for="categoryId">קטגוריה</label>
+              <select id="categoryId" formControlName="categoryId" required aria-describedby="categoryId-error"
+                [attr.aria-invalid]="fields.categoryId.touched && fields.categoryId.invalid">
+                <option [ngValue]="null">בחירת קטגוריה</option>
+                @for (c of options(); track c.id) { <option [ngValue]="c.id">{{ c.name }}</option> }
+              </select>
+              <ng-container *ngTemplateOutlet="issue; context: {$implicit: fields.categoryId, key: 'categoryId'}" />
+              <div class="pair">
+                @for (key of ['preparationTime','servings']; track key) {
+                  @let control = form.get(key)!;
+                  <div>
+                    <label [for]="key">{{ key === 'servings' ? 'מספר מנות' : 'זמן הכנה בדקות' }}</label>
+                    <input [id]="key" [formControlName]="key" inputmode="numeric" dir="ltr" required
+                      [attr.aria-invalid]="control.touched && control.invalid" [attr.aria-describedby]="key + '-error'">
+                    <ng-container *ngTemplateOutlet="issue; context: {$implicit: control, key: key}" />
+                  </div>
+                }
+                @for (key of ['difficulty','foodType']; track key) {
+                  @let control = form.get(key)!;
+                  <div>
+                    <label [for]="key">{{ key === 'difficulty' ? 'רמת קושי' : 'סוג המתכון' }}</label>
+                    <select [id]="key" [formControlName]="key" required [attr.aria-invalid]="control.touched && control.invalid"
+                      [attr.aria-describedby]="key + '-error'">
+                      <option [ngValue]="null">בחירה</option>
+                      @for (opt of key === 'difficulty' ? difficulties : foods; track opt[0]) {
+                        <option [value]="opt[0]">{{ opt[1] }}</option>
+                      }
+                    </select>
+                    <ng-container *ngTemplateOutlet="issue; context: {$implicit: control, key: key}" />
+                  </div>
+                }
+              </div>
+            </div>
+            <app-recipe-image [existing]="existing()" />
+          </section>
+          <section>
+            <h2>מרכיבים</h2>
+            <small>אפשר לבחור מרכיב מהספר האישי או להקליד שם חדש.</small>
+            @for (row of fields.ingredients.controls; track row; let i = $index) {
+              @let c = row.controls;
+              <div class="line" role="group" [attr.aria-label]="'מרכיב ' + (i+1)">
+                <app-ingredient-name [id]="'ingredients'+i" [position]="i+1" [control]="c.name" />
+                <div>
+                  <label [for]="'quantity'+i">כמות</label>
+                  <input [id]="'quantity'+i" dir="ltr" inputmode="decimal" [formControl]="c.quantity" [required]="c.quantity.enabled"
+                    [attr.aria-invalid]="c.quantity.touched && c.quantity.invalid" [attr.aria-describedby]="'quantity'+i+'-error'">
+                  @if (c.quantity.disabled) { <small>אין צורך בכמות</small> }
+                  <ng-container *ngTemplateOutlet="issue; context: {$implicit:c.quantity,key:'quantity'+i}" />
+                </div>
+                <div>
+                  <label [for]="'unit'+i">יחידת מידה</label>
+                  <select [id]="'unit'+i" [formControl]="c.unit" required (change)="syncUnit(row)"
+                    [attr.aria-invalid]="c.unit.touched && c.unit.invalid" [attr.aria-describedby]="'unit'+i+'-error'">
+                    <option [ngValue]="null">בחירה</option>
+                    @for (opt of units; track opt[0]) { <option [value]="opt[0]">{{ opt[1] }}</option> }
+                  </select>
+                  <ng-container *ngTemplateOutlet="issue; context: {$implicit:c.unit,key:'unit'+i}" />
+                </div>
+                <button matButton="filled" class="secondary" type="button" [disabled]="fields.ingredients.length === 1"
+                  [attr.aria-label]="'הסרת מרכיב '+(i+1)" (click)="remove(fields.ingredients,i,'ingredients')">הסרה</button>
+              </div>
+              <ng-container *ngTemplateOutlet="issue; context: {$implicit:row,key:'line'+i}" />
+            }
+            <ng-container *ngTemplateOutlet="issue; context: {$implicit:fields.ingredients,key:'ingredients'}" />
+            <button matButton="filled" type="button" [disabled]="fields.ingredients.length >= maxRows" (click)="add('ingredients')">+ הוספת מרכיב</button>
+          </section>
+          <section>
+            <h2>אופן ההכנה</h2>
+            @for (row of fields.steps.controls; track row; let i = $index) {
+              @let control = row.controls.instruction;
+              <div class="step">
+                <label [for]="'steps'+i">שלב {{ i+1 }}</label>
+                <textarea [id]="'steps'+i" rows="3" [formControl]="control" dir="auto" required
+                  [attr.aria-invalid]="control.touched && control.invalid" [attr.aria-describedby]="'steps'+i+'-error'"></textarea>
+                <ng-container *ngTemplateOutlet="issue; context: {$implicit:control,key:'steps'+i}" />
+                <ng-container *ngTemplateOutlet="issue; context: {$implicit:row,key:'row'+i}" />
+                <div class="flex flex-wrap gap-2">
+                  @for (delta of [-1,1]; track delta) {
+                    @let direction = delta < 0 ? 'למעלה' : 'למטה';
+                    <button matButton="filled" type="button" class="secondary" (click)="move(i,delta)"
+                      [attr.aria-label]="'העברת שלב '+(i+1)+' '+direction"
+                      [disabled]="i+delta < 0 || i+delta >= fields.steps.length">{{ direction }}</button>
+                  }
+                  <button matButton="filled" type="button" class="secondary" [disabled]="fields.steps.length === 1"
+                    [attr.aria-label]="'הסרת שלב '+(i+1)" (click)="remove(fields.steps,i,'steps')">הסרה</button>
+                </div>
+              </div>
+            }
+            <span class="sr-only" role="status">{{ announcement() }}</span>
+            <ng-container *ngTemplateOutlet="issue; context: {$implicit:fields.steps,key:'steps'}" />
+            <button matButton="filled" type="button" [disabled]="fields.steps.length >= maxRows" (click)="add('steps')">+ הוספת שלב הכנה</button>
+          </section>
+        </fieldset>
+        <div id="feedback" tabindex="-1">
+          @if (createdHere && !pending()) {
+            <a [routerLink]="['/app/recipes', id(), 'edit']">פתיחת המתכון השמור לעריכה</a>
+          }
+          @if (pending()) { <app-ui-state kind="loading">{{ pending() }}</app-ui-state> }
+          @if (success()) { <app-ui-state kind="success">{{ success() }}</app-ui-state> }
+          @if (error()) { <app-ui-state kind="error">{{ error() }}</app-ui-state> }
+          <div class="flex flex-wrap gap-2">
+            @if (conflict()) { <button matButton="filled" type="button" [disabled]="busy()" (click)="refreshCategories()">רענון קטגוריות</button> }
+            @if (id() && (uncertain() || recovery() || conflict())) {
+              <button matButton="filled" type="button" [disabled]="busy()" (click)="checkSaved()">בדיקת המצב השמור</button>
+            }
+            @if (recovery()) {
+              <button matButton="filled" type="button" [disabled]="busy()" (click)="image()?.reset(); recovery.set(false); finish()">ויתור על שינוי התמונה</button>
+            }
+          </div>
+        </div>
+        <div class="flex flex-wrap gap-4">
+          <button matButton="filled" type="submit" [disabled]="busy() || uncertain()">
+            {{ recovery() ? 'ניסיון נוסף לשמירה' : 'שמירת המתכון' }}
+          </button>
+          <a class="action-link" routerLink="/app">ביטול</a>
+        </div>
+      </form>
+    }
+  </div>
+}

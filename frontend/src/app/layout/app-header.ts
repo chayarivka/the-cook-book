@@ -1,3 +1,4 @@
+import { UnsavedChanges } from '../core/unsaved-changes';
 import { Component, effect, ElementRef, inject, linkedSignal, signal, untracked, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
@@ -15,6 +16,7 @@ import { UiState } from '../shared/ui-state/ui-state';
 })
 export class AppHeader {
   readonly auth = inject(AuthService);
+  private readonly drafts = inject(UnsavedChanges);
   readonly router = inject(Router);
   private readonly toggle = viewChild.required<ElementRef<HTMLButtonElement>>('toggle');
   private readonly navigation = viewChild.required<ElementRef<HTMLElement>>('navigation');
@@ -48,6 +50,9 @@ export class AppHeader {
 
   async logout() {
     if (this.auth.busy()) return;
+    const session = this.auth.csrf;
+    if (this.drafts.confirm && !await this.drafts.confirm()) return;
+    if (this.auth.busy() || session !== this.auth.csrf) return;
     this.failed.set(false);
     // Move focus before the pending request disables the logout button.
     this.closeMenu(true);

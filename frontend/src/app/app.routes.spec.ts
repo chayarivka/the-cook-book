@@ -43,3 +43,12 @@ it('redirects anonymous category navigation before loading private data', async 
   expect(TestBed.inject(Router).url).toBe('/login');
   http.expectNone('/api/categories');
 });
+
+it.each(['/app/recipes/new', '/app/recipes/8/edit'])('protects %s before fetching any data', async path => {
+  const harness = await RouterTestingHarness.create();
+  const navigating = harness.navigateByUrl(path);
+  await vi.waitFor(() => http.expectOne('/api/auth/me').flush({}, {status:401,statusText:'Unauthorized'}));
+  await navigating;
+  expect(TestBed.inject(Router).url).toBe('/login');
+  http.verify();
+});

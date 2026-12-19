@@ -288,3 +288,43 @@ The maintenance flag is an operator acknowledgement. Neither the flag nor
 file age proves quiescence. The script cannot detect all writers, wrong
 database/volume pairings or writes after the inventory snapshot. Running it
 online risks deleting an image between publication and database assignment.
+
+## Private recipe editor (T18)
+
+The guarded lazy routes `/app/recipes/new` and `/app/recipes/:id/edit` share a
+typed Angular form. Read categories with CategoriesService and details with
+RecipesService. Angular handles controls and field feedback. T16 remains
+authoritative for validation and ownership. Send only editable fields, decimal
+strings or explicit null for ToTaste and AsNeeded, and ordered rows without
+IDs or positions. Display names share the T14 cleanup rules. T15 suggestions
+are optional, literal, debounced for 300 ms and scoped to the active input.
+
+Keep drafts, image files and previews in memory. Guard route and parameter
+changes and consult the same confirmation before voluntary logout. Browser
+exit warnings are best effort. Authentication loss clears private state
+without asking. The interceptor provides credentials and CSRF protection.
+Use authenticated Blob GETs for image previews and release object URLs.
+Preliminary byte and canvas checks limit local preview work. T17 checks the
+actual file. Use raw binary PUT or DELETE only on explicit save.
+
+A recipe save and an image change commit separately. Record the confirmed
+recipe ID before any image request. Keep the editor open on partial success,
+allow image-only recovery, and replace the creation URL with the edit URL
+after resolution. Skip unchanged metadata. Never automatically replay writes.
+After uncertain delivery, inspect current state for known IDs. A lost creation
+response has no reliable lookup key because names can repeat. Block another
+submission in that editor. Leaving the page loses this in-memory protection.
+Concurrent edits remain last-write-wins.
+
+### Required local Windows review before T19
+
+After T18 finalization, pause for the user's practical approval. Follow the
+README with native Node 24, npm ci in each project, PostgreSQL 17, separate
+local database credentials and secrets, committed migrations and a private
+hard-link-capable image directory. Verify Prisma generation and migration
+status and native Sharp on Windows. Run Express on port 3000 and Angular on
+localhost:4200 with the development proxy. Review T14 categories and dialog,
+create a recipe with a real photo, reload its edit URL, exercise suggestions,
+special units and step reordering, then edit, preserve, replace and remove
+the photo. Check mobile and desktop RTL layout, keyboard use and recovery.
+T19 requires explicit approval of these results.

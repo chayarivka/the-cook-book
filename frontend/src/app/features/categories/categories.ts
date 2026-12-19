@@ -13,9 +13,7 @@ import { UiState } from '../../shared/ui-state/ui-state';
 import { CategoriesService, Category } from './categories.service';
 import { CategoryDeleteDialog } from './category-delete-dialog';
 
-function clean(value: string) {
-  return value.trim().replace(/\s+/gu, ' ');
-}
+import { clean, displayNameError } from '../../shared/display-name';
 
 @Component({
   imports: [ReactiveFormsModule, MatButton, NgTemplateOutlet, UiState],
@@ -40,12 +38,8 @@ export class Categories {
   readonly refreshNeeded = signal(false);
   readonly busy = computed(() => !!this.pending() || this.auth.busy() || !this.current());
   readonly actionsDisabled = computed(() => this.busy() || !!this.editing() || this.refreshNeeded());
-  readonly name = new FormControl('', { nonNullable: true, validators: control => {
-    const value = clean(control.value);
-    if (/[\p{Cc}\p{Cs}]/u.test(control.value)) return { message: 'שם הקטגוריה מכיל תווים לא תקינים.' };
-    if (!value) return { message: 'יש להזין שם קטגוריה.' };
-    return Array.from(value).length > 80 ? { message: 'שם הקטגוריה יכול להכיל עד 80 תווים.' } : null;
-  } });
+  readonly name = new FormControl('', { nonNullable: true, validators: control =>
+    displayNameError(control.value, 80, 'שם הקטגוריה') });
 
   constructor() {
     this.destroy.onDestroy(() => this.confirmation?.close());

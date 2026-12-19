@@ -3,7 +3,7 @@ body :focus-visible {
   outline-offset: var(--focus-offset);
 }
 label { display: block; margin-top: var(--gap); font-weight: var(--bold); }
-input {
+:is(input, select, textarea) {
   width: 100%;
   min-height: var(--control);
   padding: .625rem .875rem;
@@ -15,7 +15,7 @@ input {
   margin-top: var(--unit);
 }
 input:read-only { background: var(--paper); }
-input[aria-invalid=true] { border-color: var(--error); }
+:is(input, select, textarea)[aria-invalid=true] { border-color: var(--error); }
 [role=alert] { color: var(--error); }
 [role=status] { color: var(--olive); }
 body [matButton] {
@@ -37,3 +37,18 @@ header a, .action-link { display: inline-flex; align-items: center; justify-cont
 body a.current { text-decoration: underline; text-underline-offset: var(--unit); }
 .on-dark [matButton] { --action: var(--cream); --paper: var(--olive); }
 .on-dark .outlined { --action: transparent; --paper: var(--cream); border: 1px solid var(--gold); }
+
+/* Material renders suggestions outside the editor's scoped styles. */
+body .recipe-options.mat-mdc-autocomplete-panel {
+  direction: rtl;
+  background: var(--field);
+  color: var(--ink);
+  border: 1px solid var(--sage);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.recipe-options .mat-mdc-option { color: inherit; font: inherit; overflow-wrap: anywhere; }
+.recipe-options .mat-mdc-option:is(:hover, .mat-mdc-option-active) {
+  background: var(--beige);
+  box-shadow: inset -4px 0 var(--olive);
+}

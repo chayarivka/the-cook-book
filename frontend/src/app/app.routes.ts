@@ -1,6 +1,9 @@
 import { Routes } from '@angular/router';
 import { authGuard } from './core/auth/auth.guard';
 
+import { leaveEditor } from './core/unsaved-changes';
+
+const recipe = () => import('./features/recipes/recipe-form').then(m => m.RecipeForm);
 const form = () => import('./features/auth/auth-form').then(m => m.AuthForm);
 
 export const routes: Routes = [
@@ -8,6 +11,8 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./features/landing/welcome').then(m => m.Welcome),
   },
+  { path: 'app/recipes/new', loadComponent: recipe, canActivate: [authGuard], canDeactivate: [leaveEditor] },
+  { path: 'app/recipes/:id/edit', loadComponent: recipe, canActivate: [authGuard], canDeactivate: [leaveEditor] },
   { path: 'register', loadComponent: form, data: { registration: true } },
   { path: 'login', loadComponent: form },
   {
