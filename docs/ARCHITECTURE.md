@@ -121,3 +121,33 @@ version. Only one concurrent change can win. All previous sessions then
 fail authentication, without writing individual revocations. Clear the cookie
 after the update and return 204. If the response is lost, require fresh
 verification and do not announce success or retry the mutation automatically.
+
+## Personal ingredient catalog (T15)
+
+Authenticated GET /api/ingredients accepts only an optional single string
+`q`. Missing or blank search text returns 200 with an empty array. Invalid
+parameters return 400 with `{"error":"Invalid ingredient query"}`. The shared
+origin, no-store and authentication rules apply. Search never writes. Return
+up to ten owned `{id, name}` suggestions, ranking exact matches before prefixes
+and other literal substrings, then sorting by normalized key and ID.
+
+Use the category display-name validator with a 120-code-point maximum for
+ingredients. Only search allows a blank value. Reject controls and unpaired
+surrogates before whitespace cleanup. PostgreSQL `normalized_key` and the
+`ingredient_name_normalized` expression index determine identity per owner.
+
+**T16 must call resolveIngredients(tx, session, names) inside the same
+READ COMMITTED transaction as the recipe and its lines.** Use the authenticated
+session and ordered names, never owner IDs or ingredient IDs from the form.
+Validate the whole batch before insertion. Insert distinct keys in key order,
+taking the earliest submitted spelling per new key and preserving existing
+names on conflict. A separate SELECT needs a fresh statement snapshot to see
+a concurrent insert that committed while the first statement waited. Stronger
+isolation does not guarantee this visibility. Return one stored ID and name
+per input position, including repeated lines. Propagate failures to roll back
+the entire transaction. Never replay uncertain writes. Keep catalog records
+when recipes are deleted.
+
+The T18 form can offer suggestions while allowing new free text. Discard
+superseded responses and clear suggestions on session changes. Only a
+successful recipe transaction persists new ingredients.

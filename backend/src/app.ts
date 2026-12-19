@@ -1,3 +1,4 @@
+import { ingredientRoutes } from "./routes/ingredients.js";
 import { categoryRoutes } from "./routes/categories.js";
 import { authService } from "./services/auth.js";
 import { userRoutes } from "./routes/users.js";
@@ -33,6 +34,7 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
   app.use("/api/auth", authRoutes(db, cost, config, service));
   app.use("/api/users", userRoutes(db, cost, config, service));
   app.use("/api/categories", categoryRoutes(db, config, service));
+  app.use("/api/ingredients", ingredientRoutes(db, config, service));
 
   app.use((_req, _res, next) => {
     next(new ResourceNotFound());

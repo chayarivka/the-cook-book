@@ -8,9 +8,9 @@
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
-    "test": "vitest run --exclude tests/database.test.ts --exclude tests/registration.test.ts --exclude tests/auth.test.ts --exclude tests/authorization.test.ts --exclude tests/categories.test.ts",
+    "test": "vitest run --exclude tests/database.test.ts --exclude tests/registration.test.ts --exclude tests/auth.test.ts --exclude tests/authorization.test.ts --exclude tests/categories.test.ts --exclude tests/ingredients.test.ts",
     "start": "node dist/server.js",
-    "test:db": "vitest run tests/database.test.ts tests/registration.test.ts tests/auth.test.ts tests/authorization.test.ts tests/categories.test.ts",
+    "test:db": "vitest run tests/database.test.ts tests/registration.test.ts tests/auth.test.ts tests/authorization.test.ts tests/categories.test.ts tests/ingredients.test.ts",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate deploy"
   },
