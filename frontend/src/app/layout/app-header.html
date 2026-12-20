@@ -10,6 +10,8 @@
       @if (auth.user()) {
         <a routerLink="/app" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
           ariaCurrentWhenActive="page">האזור האישי</a>
+        <a routerLink="/app/recipes" routerLinkActive="current" [routerLinkActiveOptions]="{ exact: true }"
+          ariaCurrentWhenActive="page">המתכונים שלי</a>
         <a routerLink="/app/recipes/new" routerLinkActive="current" ariaCurrentWhenActive="page">הוספת מתכון</a>
         <a routerLink="/app/categories" routerLinkActive="current" ariaCurrentWhenActive="page">הקטגוריות שלי</a>
         <a routerLink="/app/profile" routerLinkActive="current" ariaCurrentWhenActive="page">הפרופיל שלי</a>

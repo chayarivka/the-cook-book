@@ -164,7 +164,6 @@ export class RecipeForm {
           if (!categories.length) return this.error.set('אין קטגוריות זמינות. יש לטעון את הרשימה מחדש.');
           this.hydrate(recipe);
           this.ready.set(true);
-          if (this.router.lastSuccessfulNavigation()?.extras.state?.['saved']) this.success.set('המתכון נשמר בהצלחה.');
         },
         error: e => {
           if (!this.current()) return;
@@ -291,10 +290,7 @@ export class RecipeForm {
         if (!active()) return;
         image.reset();
         // The destination loads its own authenticated preview after creation.
-        if (!this.createdHere) {
-          if (file && this.existing() === id) image.refresh();
-          this.existing.set(file ? id : null);
-        }
+        if (!this.createdHere) this.confirmImage(file ? id : null);
       }
       this.recovery.set(false);
       this.conflict.set(false);
@@ -337,15 +333,21 @@ export class RecipeForm {
     if (!this.createdHere || this.busy() || this.changed()) return;
     this.navigating.set(true);
     const version = this.version;
-    const ok = await this.router.navigate(['/app/recipes', this.id(), 'edit'],
-      { replaceUrl: true, state: { saved: true } }).catch(() => false);
+    const ok = await this.router.navigate(['/app/recipes'],
+      { replaceUrl: true, info: { createdRecipeId: this.id() } }).catch(() => false);
     if (this.current() && version === this.version) {
       this.navigating.set(false);
       if (!ok) {
-        this.existing.set(hasImage ? this.id() : null);
-        this.error.set('המתכון נשמר. המעבר לעריכה נכשל.');
+        this.confirmImage(hasImage ? this.id() : null);
+        this.error.set('המתכון נשמר. המעבר לספר המתכונים נכשל. נסו שוב.');
+        this.focus('#feedback');
       }
     }
+  }
+
+  private confirmImage(id: number | null) {
+    if (id && this.existing() === id) this.image()?.photo.refresh();
+    this.existing.set(id);
   }
 
   checkSaved() {
@@ -356,8 +358,7 @@ export class RecipeForm {
       next: saved => {
         if (!this.current()) return;
         this.pending.set('');
-        if (saved.hasImage && this.existing() === id) this.image()?.refresh();
-        this.existing.set(saved.hasImage ? id : null);
+        this.confirmImage(saved.hasImage ? id : null);
         this.image()?.showStored.set(true);
         const same = JSON.stringify(payload(editor(saved))) === JSON.stringify(payload(this.form));
         this.uncertain.set(false);

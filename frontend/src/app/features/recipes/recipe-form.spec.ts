@@ -10,7 +10,7 @@ import { Detail } from './recipes.service';
 
 const api = '/api/recipes';
 const categories = [{id:2,name:'כללי',isDefault:true}];
-const detail: Detail = {id:5,name:'לחם',description:'טרי',category:categories[0],preparationTime:12,servings:2,
+const detail: Detail = {id:5,createdAt:'2026-01-01',updatedAt:'2026-01-01',name:'לחם',description:'טרי',category:categories[0],preparationTime:12,servings:2,
   difficulty:'Easy',foodType:'Pareve',hasImage:false,ingredients:[{name:'מלח',unit:'Pinch',quantity:'1'}],
   steps:[{instruction:'ערבוב'}]};
 let http: HttpTestingController;
@@ -35,7 +35,7 @@ async function open(create = false) {
   if (!create) http.expectOne(api+'/5').flush(detail);
   harness.detectChanges();
   if (create) {
-    page.form.patchValue({...detail,servings:'2',preparationTime:'12'});
+    page.form.patchValue({...detail,servings:'2',preparationTime:'12'}, {emitEvent:false});
     page.form.markAsDirty();
   }
 }
@@ -75,6 +75,7 @@ it('sends one strict create and retries only the image even if navigation fails'
   http.expectOne({method:'PUT',url:api+'/5/image'}).flush(null,{status:204,statusText:'OK'});
   await retry;
   expect(nav).toHaveBeenCalledOnce();
+  expect(page.existing()).toBe(5);
   await page.save();
   expect(page.id()).toBe(5);
   http.expectNone(api);
@@ -224,4 +225,61 @@ it('reconciles an uncertain metadata PUT with a read before allowing another sav
   expect(page.uncertain()).toBe(false);
   await page.save();
   http.verify();
+});
+
+it('redirects a confirmed creation once and marks the returned ID even with duplicate names', async () => {
+  await open(true);
+  const saving = page.save();
+  http.expectOne(api).flush(detail);
+  await saving;
+  harness.detectChanges();
+  expect(TestBed.inject(Router).url).toBe('/app/recipes');
+  http.expectOne(api).flush([{...detail,id:6}, detail]);
+  harness.detectChanges();
+  expect(harness.routeNativeElement?.querySelector('.recent a')?.getAttribute('href')).toBe(edit);
+  expect(harness.routeNativeElement?.querySelector('[data-kind=success]')).toBeTruthy();
+  expect(history.state?.createdRecipeId).toBeUndefined();
+});
+
+it('keeps successful edits in place and returns to the catalog on cancel', async () => {
+  await open();
+  page.fields.description.setValue('תיאור');
+  const saving = page.save();
+  http.expectOne({method:'PUT',url:api+'/5'}).flush({...detail,description:'תיאור'});
+  await saving;
+  expect(TestBed.inject(Router).url).toBe(edit);
+  expect(harness.routeNativeElement?.querySelector('form a.action-link')?.getAttribute('href')).toBe('/app/recipes');
+});
+
+it('retries only navigation after a rejected redirect', async () => {
+  await open(true);
+  const nav = vi.spyOn(TestBed.inject(Router),'navigate').mockRejectedValue(new Error());
+  const saving = page.save();
+  http.expectOne(api).flush(detail);
+  await saving;
+  expect(page.error()).toContain('נכשל');
+  await page.save();
+  expect(nav).toHaveBeenCalledTimes(2);
+  expect(nav).toHaveBeenLastCalledWith(['/app/recipes'],{replaceUrl:true,info:{createdRecipeId:5}});
+});
+
+it('waits for image confirmation before redirecting and retries only the list on a catalog failure', async () => {
+  await open(true);
+  page.image()!.change.set(new File(['x'],'food',{type:'image/png'}));
+  const saving = page.save();
+  http.expectOne(api).flush(detail);
+  await vi.waitFor(() => expect(page.pending()).toContain('התמונה'));
+  expect(TestBed.inject(Router).url).toBe('/app/recipes/new');
+  http.expectOne({method:'PUT',url:api+'/5/image'}).flush(null,{status:204,statusText:'OK'});
+  await saving;
+  harness.detectChanges();
+  http.expectOne({method:'GET',url:api}).error(new ProgressEvent('error'));
+  harness.detectChanges();
+  const root = harness.routeNativeElement!;
+  expect(root.querySelector('[data-kind=success]')).toBeTruthy();
+  root.querySelector('button')!.click();
+  harness.detectChanges();
+  http.expectOne({method:'GET',url:api}).flush([detail]);
+  harness.detectChanges();
+  expect(root.querySelector('.recent')).toBeTruthy();
 });

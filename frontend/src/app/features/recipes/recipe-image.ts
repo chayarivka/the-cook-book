@@ -1,6 +1,6 @@
-import { Component, effect, inject, input, signal } from '@angular/core';
+import { Component, input, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
-import { RecipesService } from './recipes.service';
+import { storedPhoto } from './recipe-photo';
 import { UiState } from '../../shared/ui-state/ui-state';
 
 // Bound the declared canvas before asking the browser to decode a preview.
@@ -38,16 +38,16 @@ function dimensions(data: DataView, type: string) {
   template: `
     <h2>תמונת המתכון</h2>
     <div class="photo">
-      @if (local() || (change() === undefined && remote())) {
-        <img [src]="local() || remote()" [alt]="local() ? 'תצוגה מקדימה של התמונה שנבחרה' : 'תמונת המתכון השמורה'">
+      @if (local() || (change() === undefined && photo.remote())) {
+        <img (error)="!local() && photo.invalid()" [src]="local() || photo.remote()" [alt]="local() ? 'תצוגה מקדימה של התמונה שנבחרה' : 'תמונת המתכון השמורה'">
       } @else if (change() === null) { התמונה תוסר בשמירה. }
-      @else if (loading()) { טוענים תמונה… }
+      @else if (photo.loading()) { טוענים תמונה… }
       @else if (existing()) { התמונה אינה זמינה לתצוגה. }
       @else { <img class="book" src="/book.svg" alt=""> עדיין לא נבחרה תמונה }
     </div>
-    @if (showStored() && change() !== undefined && !loading() && !failed()) {
+    @if (showStored() && change() !== undefined && !photo.loading() && !photo.failed()) {
       <p>המצב השמור כעת</p>
-      @if (remote()) { <img [src]="remote()" alt="התמונה השמורה בשרת"> }
+      @if (photo.remote()) { <img (error)="photo.invalid()" [src]="photo.remote()" alt="התמונה השמורה בשרת"> }
       @else { <small>אין תמונה שמורה.</small> }
     }
     <small id="formats">לא חובה · JPG, PNG או WebP ללא הנפשה, עד 5 MiB, עד 25 מיליון פיקסלים ו־10,000 בכל צד.</small>
@@ -65,9 +65,9 @@ function dimensions(data: DataView, type: string) {
     @if (error()) { <app-ui-state kind="error">{{ error() }}
       <button matButton="filled" type="button" (click)="error.set('')">ויתור על הבחירה האחרונה</button>
     </app-ui-state> }
-    @if (failed() && (!local() || showStored())) {
+    @if (photo.failed() && (!local() || showStored())) {
       <app-ui-state kind="error">לא ניתן לטעון את התמונה.
-        <button type="button" matButton="filled" (click)="refresh()">ניסיון נוסף</button>
+        <button type="button" matButton="filled" (click)="photo.refresh()">ניסיון נוסף</button>
       </app-ui-state>
     }
   `,
@@ -85,38 +85,11 @@ export class RecipeImage {
   readonly existing = input.required<number | null>();
   readonly change = signal<File | null | undefined>(undefined);
   readonly local = signal('');
-  readonly remote = signal('');
-  readonly loading = signal(false);
-  readonly failed = signal(false);
+  readonly photo = storedPhoto(this.existing);
   readonly checking = signal(false);
   readonly error = signal('');
-  private readonly version = signal(0);
-  private readonly api = inject(RecipesService);
   private generation = 0;
   private decoding?: HTMLImageElement;
-
-  constructor() {
-    effect(onCleanup => {
-      const id = this.existing();
-      this.version();
-      this.failed.set(false);
-      this.loading.set(!!id);
-      this.remote.set('');
-      if (!id) return;
-      let url = '';
-      const request = this.api.preview(id).subscribe({
-        next: blob => {
-          this.loading.set(false);
-          if (blob.type !== 'image/webp') return this.failed.set(true);
-          this.remote.set(url = URL.createObjectURL(blob));
-        },
-        error: () => { this.failed.set(true); this.loading.set(false); },
-      });
-      onCleanup(() => { request.unsubscribe(); if (url) URL.revokeObjectURL(url); });
-    });
-  }
-
-  refresh() { this.version.update(v => v + 1); }
 
   reset() {
     this.generation++;

@@ -324,16 +324,37 @@ actual file. Use raw binary PUT or DELETE only on explicit save.
 
 A recipe save and an image change commit separately. Record the confirmed
 recipe ID before any image request. Keep the editor open on partial success,
-allow image-only recovery, and replace the creation URL with the edit URL
+allow image-only recovery, and replace the creation URL with the catalog URL
 after resolution. Skip unchanged metadata. Never automatically replay writes.
 After uncertain delivery, inspect current state for known IDs. A lost creation
 response has no reliable lookup key because names can repeat. Block another
 submission in that editor. Leaving the page loses this in-memory protection.
 Concurrent edits remain last-write-wins.
 
-### Required local Windows review before T19
+## Personal recipe catalog (T19)
 
-After T18 finalization, pause for the user's practical approval. Follow the
+The guarded lazy route `/app/recipes` requests the signed-in owner's summaries
+through RecipesService. Send no query parameters, preserve the server order
+and track cards by ID. The list remains unpaginated. Cards link to the editor
+and require no category or detail requests. Editing stays in place on save.
+Cancel and return use the existing draft guard.
+
+After creation and resolution of any image change, pass the confirmed ID
+as transient navigation info. Highlight only a matching server result.
+Navigation failure keeps the confirmed identity in the editor. A list
+failure or missing result allows a read retry without replaying any write.
+
+The editor and cards share authenticated stored-photo loading. A catalog
+observer admits cards within 300 CSS pixels vertically and releases their
+Blob URLs outside that range. Limit image GETs to four at once. Without
+IntersectionObserver all photo cards are eligible under the same limit.
+There are no thumbnails or persistent client caches. Session changes and
+destruction cancel work and release references.
+
+### Consolidated local Windows review after T22
+
+After T22, pause for practical approval. Keep per-ticket automated and browser
+verification throughout. Follow the
 README with native Node 24, npm ci in each project, PostgreSQL 17, separate
 local database credentials and secrets, committed migrations and a private
 hard-link-capable image directory. Verify Prisma generation and migration
@@ -342,4 +363,5 @@ localhost:4200 with the development proxy. Review T14 categories and dialog,
 create a recipe with a real photo, reload its edit URL, exercise suggestions,
 special units and step reordering, then edit, preserve, replace and remove
 the photo. Check mobile and desktop RTL layout, keyboard use and recovery.
-T19 requires explicit approval of these results.
+Check catalog visibility after creation, private photos, account isolation
+and the approved T20–T22 flows. Obtain owner approval before continuing.

@@ -40,3 +40,10 @@ it.each(['image/jpeg','image/png','image/webp',null])('sends raw %s or removes w
   expect(request.headers.get('X-CSRF-Token')).toBe('abc');
   expect(request.withCredentials).toBe(true);
 });
+it('lists summaries using only the authenticated collection URL', () => {
+  api.list().subscribe();
+  const list = http.expectOne({method:'GET',url:'/api/recipes'});
+  expect(list.request.withCredentials).toBe(true);
+  expect(list.request.headers.has('X-CSRF-Token')).toBe(false);
+  list.flush([]);
+});
