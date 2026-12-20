@@ -16,9 +16,11 @@ export interface RecipeInput {
   difficulty: keyof typeof difficulties; foodType: keyof typeof foods;
   ingredients: Line[]; steps: { instruction: string }[];
 }
-export interface Detail extends Omit<RecipeInput, 'categoryId'> {
+export interface RecipeSummary extends Omit<RecipeInput, 'categoryId' | 'steps' | 'ingredients'> {
+  createdAt: string; updatedAt: string;
   id: number; category: Pick<Category, 'id' | 'name'>; hasImage: boolean;
 }
+export type Detail = RecipeSummary & Pick<RecipeInput, 'steps' | 'ingredients'>;
 export interface Suggestion { id: number; name: string }
 
 @Injectable({ providedIn: 'root' })
@@ -29,6 +31,7 @@ export class RecipesService {
   private image(id: number) { return this.base + '/' + id + '/image'; }
 
   suggestions(q: string) { return this.http.get<Suggestion[]>(this.api + '/ingredients', { params: { q } }); }
+  list() { return this.http.get<RecipeSummary[]>(this.base); }
   get(id: number) { return this.http.get<Detail>(this.base + '/' + id); }
   save(id: number | null, body: RecipeInput) {
     return id === null ? this.http.post<Detail>(this.base, body) : this.http.put<Detail>(this.base + '/' + id, body);

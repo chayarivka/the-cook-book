@@ -6,7 +6,7 @@
     @if (!ready() && error()) {
       <app-ui-state kind="error">{{ error() }}
         @if (!invalidId) { <button type="button" matButton="filled" (click)="load()">נסו שוב</button> }
-        <a routerLink="/app">לאזור האישי</a>
+        <a routerLink="/app/recipes">למתכונים שלי</a>
       </app-ui-state>
     }
     @if (ready()) {
@@ -141,7 +141,7 @@
           <button matButton="filled" type="submit" [disabled]="busy() || uncertain()">
             {{ recovery() ? 'ניסיון נוסף לשמירה' : 'שמירת המתכון' }}
           </button>
-          <a class="action-link" routerLink="/app">ביטול</a>
+          <a class="action-link" routerLink="/app/recipes">ביטול</a>
         </div>
       </form>
     }

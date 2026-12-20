@@ -1,0 +1,29 @@
+@let item = recipe();
+<article [class.created]="created()">
+  <div class="frame">
+    @if (photo.remote(); as url) {
+      <img [src]="url" alt="" decoding="async" (error)="photo.invalid()">
+    } @else if (photo.failed()) {
+      <span>התמונה אינה זמינה</span>
+      <button matButton="filled" type="button" (click)="edit.focus(); photo.refresh()"
+        [attr.aria-label]="'טעינת התמונה מחדש עבור ' + item.name">טעינת התמונה מחדש</button>
+    } @else {
+      <span class="book" aria-hidden="true"></span>
+    }
+  </div>
+  <div class="copy">
+    <div class="category"><bdi>{{ item.category.name }}</bdi>
+      @if (created()) { · נוסף כעת }
+    </div>
+    <h2><bdi>{{ item.name }}</bdi></h2>
+    <p dir="auto">{{ item.description }}</p>
+    <div class="facts">
+      <span>{{ item.preparationTime === 1 ? 'דקה אחת' : item.preparationTime + ' דקות' }}</span>
+      <span>{{ item.servings === 1 ? 'מנה אחת' : item.servings + ' מנות' }}</span>
+      <span>{{ difficulties[item.difficulty] }}</span>
+      <span>{{ foods[item.foodType] }}</span>
+    </div>
+    <a #edit class="action-link" [routerLink]="['/app/recipes', item.id, 'edit']"
+      [attr.aria-label]="'עריכת המתכון ' + item.name">עריכת המתכון</a>
+  </div>
+</article>
