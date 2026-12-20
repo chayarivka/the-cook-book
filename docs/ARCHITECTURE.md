@@ -69,6 +69,21 @@ uncertain delivery. It discards responses from a previous session.
 ## Security and reuse
 JWT in HttpOnly cookie, bcrypt hashes, short expiry, CSRF protection, login rate limit, HTTPS and Secure cookies in production, restricted CORS. See the authentication policy below. Server-side ownership on all private reads/writes, including images and nested IDs. Parameterized ORM access, validation, centralized errors, no secret logging. AuthMiddleware, ErrorMiddleware, reusable ownership checks and validators. Shared serving calculation rules and shopping aggregation logic; avoid duplicate implementations where feasible across client/server; confirm shared-code strategy before T24. RecipePdfService client-side. ImageStorageService stores unique validated uploads locally, DB stores identifier/path, uploads excluded from Git; private authorized access, cleanup on replacement/deletion, configurable directory. Cloud persistent volume or external storage later; no provider selected. Environment configuration for API origin, DB, JWT and storage; .env.example contains placeholders only. Test two-user isolation, CSRF, invalid inputs, transactions, uploads and business rules. Cloud deployment not authorized yet.
 
+### Temporary Effect override
+
+The backend overrides only the Effect dependency of `@prisma/config@7.10.1`,
+replacing its exact 3.20.0 pin with 3.22.1 for
+[CVE-2026-121707](https://github.com/advisories/GHSA-7589-6fvf-x4pw).
+This differs from Prisma's tested dependency set. Verify native Prisma
+generation, validation, migration deployment and status on a disposable
+Windows database before adoption.
+
+Review this override on every Prisma update because the selector is version-specific.
+Remove it when a compatible stable Prisma release resolves a patched Effect
+version independently. Confirm with a clean install, the resolved dependency
+tree, both full and production-only audits, native Prisma checks and the
+complete regression suite.
+
 ## Authentication
 
 Express issues a two-hour HS256 JWT using jose and a dedicated Base64 key
