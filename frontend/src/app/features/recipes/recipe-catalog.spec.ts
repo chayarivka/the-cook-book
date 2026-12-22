@@ -53,7 +53,7 @@ it('preserves confirmed success on missing results without inventing a card', as
 
 it('preserves order without fetching per-card details or photos for missing images', async () => {
   await harness.navigateByUrl(url);
-  http.expectOne(api).flush([9,3].map(id => ({id,category:{name:'א'},name:String(id),hasImage:false})));
+  http.expectOne(api).flush([9,3].map(id => ({id,category:{name:'א'},name:String(id),isFavorite: false, hasImage:false})));
   harness.detectChanges();
   http.expectOne('/api/categories').flush([]);
   const root = harness.routeNativeElement!;
@@ -101,7 +101,7 @@ it('cancels the pending collection on navigation', async () => {
 
 it('does not start queued images after expiry or retain visible cards', async () => {
   await harness.navigateByUrl(url);
-  http.expectOne(api).flush(Array.from({length:8},(_,i) => ({id:i+1,category:{name:'א'},hasImage:true})));
+  http.expectOne(api).flush(Array.from({length:8},(_,i) => ({id:i+1,category:{name:'א'},isFavorite: false, hasImage:true})));
   harness.detectChanges();
   const categories = http.expectOne('/api/categories');
   const pending = http.match(req => req.url.endsWith('/image'));
@@ -116,7 +116,7 @@ it('does not start queued images after expiry or retain visible cards', async ()
 });
 
 const categoryUrl = '/api/categories';
-const summary = { id: 7, name: 'לחם', category: { id: 3, name: 'מאפים' }, hasImage: false };
+const summary = { id: 7, name: 'לחם', category: { id: 3, name: 'מאפים' }, isFavorite: false, hasImage: false };
 
 async function catalog(photo = false) {
   const page = await harness.navigateByUrl(url, RecipeCatalog);
@@ -245,4 +245,92 @@ it('keeps an existing photo request alive when sorting the same cards', async ()
   expect(harness.routeNativeElement!.querySelector('article')).toBe(card);
   expect(image.cancelled).toBe(false);
   image.flush(new Blob());
+});
+
+const favorites = '/app/favorites';
+const favoriteList = api + '?favoritesOnly=true';
+const heart = () => harness.routeNativeElement!.querySelector<HTMLButtonElement>('app-favorite-button button')!;
+const patchHeart = () => http.expectOne({ method: 'PATCH', url: api + '/7/favorite' });
+
+it('uses the same catalog for an empty favorites collection and keeps its reset scoped', async () => {
+  const page = await harness.navigateByUrl(favorites, RecipeCatalog);
+  http.expectOne(favoriteList).flush([]);
+  harness.detectChanges();
+  const root = harness.routeNativeElement!;
+  expect(root.querySelector('h1')?.textContent).toBe('המועדפים שלי');
+  expect(root.textContent).toContain('עדיין אין מתכונים במועדפים');
+  expect(root.querySelector('a[href="/app/recipes"]')).toBeTruthy();
+  expect(page.favoritesOnly).toBe(true);
+});
+
+it('waits for confirmation, sends one authenticated PATCH and retains the ordinary catalog card', async () => {
+  const page = await catalog();
+  http.expectOne(categoryUrl).flush([]);
+  expect(heart().getAttribute('aria-label')).toContain(summary.name);
+  heart().click();
+  heart().click();
+  harness.detectChanges();
+  expect(heart().getAttribute('aria-pressed')).toBe('false');
+  expect(heart().getAttribute('aria-disabled')).toBe('true');
+  const patch = patchHeart();
+  expect(patch.request.body).toEqual({ isFavorite: true });
+  expect(patch.request.withCredentials).toBe(true);
+  expect(patch.request.headers.get('X-CSRF-Token')).toBe('abc');
+  patch.flush({ id: 7, isFavorite: true });
+  await vi.waitFor(() => expect(page.recipes()[0].isFavorite).toBe(true));
+  harness.detectChanges();
+  expect(heart().getAttribute('aria-pressed')).toBe('true');
+});
+
+it('removes the last filtered favorite, then clears filters without leaving favorites', async () => {
+  const page = await harness.navigateByUrl(favorites, RecipeCatalog);
+  const saved = { ...summary, isFavorite: true };
+  http.expectOne(favoriteList).flush([saved]);
+  harness.detectChanges();
+  http.expectOne(categoryUrl).flush([summary.category]);
+  page.filters.patchValue({ foodType: 'Dairy', sort: 'time' });
+  harness.detectChanges();
+  http.expectOne(api + '?foodType=Dairy&sort=time&favoritesOnly=true').flush([saved]);
+  harness.detectChanges();
+  heart().click();
+  const patch = patchHeart();
+  expect(patch.request.body).toEqual({ isFavorite: false });
+  expect(page.recipes()).toHaveLength(1);
+  patch.flush({ id: 7, isFavorite: false });
+  await vi.waitFor(() => expect(page.recipes()).toEqual([]));
+  harness.detectChanges();
+  expect(harness.routeNativeElement!.textContent).toContain('לא נמצאו מתכונים');
+  expect(page.filters.controls.foodType.value).toBe('Dairy');
+  page.filters.reset();
+  harness.detectChanges();
+  http.expectOne(favoriteList).flush([]);
+  harness.detectChanges();
+  expect(harness.routeNativeElement!.textContent).toContain('עדיין אין מתכונים במועדפים');
+});
+
+it('waits for a pending write on navigation and reads the favorites collection once', async () => {
+  await catalog();
+  http.expectOne(categoryUrl).flush([]);
+  heart().click();
+  const patch = patchHeart();
+  await harness.navigateByUrl(favorites, RecipeCatalog);
+  http.expectNone(favoriteList);
+  patch.flush({ id: 7, isFavorite: true });
+  await vi.waitFor(() => http.expectOne(favoriteList).flush([{ ...summary, isFavorite: true }]));
+  harness.detectChanges();
+  http.expectOne(categoryUrl).flush([]);
+  expect(heart().getAttribute('aria-pressed')).toBe('true');
+});
+
+it('ignores an expired session response and clears private favorite data', async () => {
+  const page = await catalog();
+  http.expectOne(categoryUrl).flush([]);
+  heart().click();
+  const patch = patchHeart();
+  auth.expire('abc');
+  harness.detectChanges();
+  patch.flush({ id: 7, isFavorite: true });
+  await harness.fixture.whenStable();
+  expect(page.recipes()).toEqual([]);
+  expect(harness.routeNativeElement!.textContent?.trim()).toBe('');
 });

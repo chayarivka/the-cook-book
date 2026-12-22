@@ -6,7 +6,7 @@ import { ownership, requireOwned } from "./ownership.js";
 type Client = Prisma.TransactionClient;
 type Session = Identity["session"];
 const summary = {
-  imagePath: true,
+  imagePath: true, isFavorite: true,
   id: true, name: true, description: true, preparationTime: true, servings: true,
   difficulty: true, foodType: true, createdAt: true, updatedAt: true,
   category: { select: { id: true, name: true } },
@@ -15,6 +15,7 @@ const summary = {
 export function list(db: Client, { userId }: Session, query: RecipeQuery) {
   const { q, categoryId, foodType, maxPreparationTime, sort } = query;
   const where: Prisma.RecipeWhereInput = { userId, categoryId, foodType };
+  if (query.favoritesOnly) where.isFavorite = true;
   if (maxPreparationTime) where.preparationTime = { lte: maxPreparationTime };
   if (q) {
     // Prisma contains uses ILIKE. Escape pattern metacharacters as well as the escape character.
@@ -48,6 +49,12 @@ export async function detail(db: Client, session: Session, id: number) {
       },
     },
   }));
+}
+
+export function setFavorite(db: Client, session: Session, id: number, isFavorite: boolean) {
+  return db.recipe.update({
+    where: ownership(session).owned(id), data: { isFavorite }, select: { id: true, isFavorite: true },
+  });
 }
 
 export function saveParent(tx: Client, session: Session, id: number | undefined,

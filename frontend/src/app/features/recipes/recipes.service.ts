@@ -1,5 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
+import { EMPTY, firstValueFrom, from, Observable, switchMap } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
 import { API_BASE_URL } from '../../core/api-base-url';
 import type { Category } from '../categories/categories.service';
 
@@ -24,10 +26,11 @@ export interface RecipeInput {
 }
 export interface RecipeSummary extends Omit<RecipeInput, 'categoryId' | 'steps' | 'ingredients'> {
   createdAt: string; updatedAt: string;
-  id: number; category: Pick<Category, 'id' | 'name'>; hasImage: boolean;
+  id: number; category: Pick<Category, 'id' | 'name'>; hasImage: boolean; isFavorite: boolean;
 }
 export type Detail = RecipeSummary & Pick<RecipeInput, 'steps' | 'ingredients'>;
 export type RecipeQuery = {
+  favoritesOnly?: 'true';
   q?: string;
   categoryId?: string;
   foodType?: keyof typeof foods;
@@ -38,14 +41,47 @@ export interface Suggestion { id: number; name: string }
 
 @Injectable({ providedIn: 'root' })
 export class RecipesService {
+  private readonly auth = inject(AuthService);
+  private readonly pending = new Map<number, { session: string; write: Promise<boolean> }>();
   private readonly http = inject(HttpClient);
   private readonly api = inject(API_BASE_URL).replace(/\/$/, '');
   private readonly base = this.api + '/recipes';
   private image(id: number) { return this.base + '/' + id + '/image'; }
 
   suggestions(q: string) { return this.http.get<Suggestion[]>(this.api + '/ingredients', { params: { q } }); }
-  list(params: RecipeQuery = {}) { return this.http.get<RecipeSummary[]>(this.base, { params }); }
-  get(id: number) { return this.http.get<Detail>(this.base + '/' + id); }
+  list(params: RecipeQuery = {}) {
+    return this.afterFavorites(this.http.get<RecipeSummary[]>(this.base, { params }));
+  }
+  get(id: number) {
+    return this.afterFavorites(this.http.get<Detail>(this.base + '/' + id), id);
+  }
+
+  // Navigation may destroy a card during a write. Read the server after it settles,
+  // even on uncertain delivery. Never reuse a previous session's pending work.
+  private afterFavorites<T>(read: Observable<T>, id?: number) {
+    const session = this.auth.csrf;
+    const writes = [...this.pending].filter(([key, op]) =>
+      op.session === session && (id === undefined || key === id)).map(([, op]) => op.write);
+    return writes.length ? from(Promise.allSettled(writes)).pipe(
+      switchMap(() => session === this.auth.csrf ? read : EMPTY),
+    ) : read;
+  }
+
+  async setFavorite(id: number, isFavorite: boolean) {
+    const session = this.auth.csrf;
+    if (!session || this.pending.get(id)?.session === session) throw new Error('Favorite unavailable');
+    const write = firstValueFrom(this.http.patch<Pick<RecipeSummary, 'id' | 'isFavorite'>>(
+      this.base + '/' + id + '/favorite', { isFavorite }, { observe: 'response' },
+    )).then(({ status, body }) => {
+      if (session !== this.auth.csrf || status !== 200 || body?.id !== id || body.isFavorite !== isFavorite) {
+        throw new Error('Unconfirmed favorite');
+      }
+      return body.isFavorite;
+    });
+    this.pending.set(id, { session, write });
+    try { return await write; }
+    finally { if (this.pending.get(id)?.write === write) this.pending.delete(id); }
+  }
   remove(id: number) { return this.http.delete<void>(this.base + '/' + id, { observe: 'response' }); }
   save(id: number | null, body: RecipeInput) {
     return id === null ? this.http.post<Detail>(this.base, body) : this.http.put<Detail>(this.base + '/' + id, body);

@@ -11,7 +11,7 @@ import { Detail } from './recipes.service';
 const api = '/api/recipes';
 const categories = [{id:2,name:'כללי',isDefault:true}];
 const detail: Detail = {id:5,createdAt:'2026-01-01',updatedAt:'2026-01-01',name:'לחם',description:'טרי',category:categories[0],preparationTime:12,servings:2,
-  difficulty:'Easy',foodType:'Pareve',hasImage:false,ingredients:[{name:'מלח',unit:'Pinch',quantity:'1'}],
+  difficulty:'Easy',foodType:'Pareve',isFavorite: false, hasImage:false,ingredients:[{name:'מלח',unit:'Pinch',quantity:'1'}],
   steps:[{instruction:'ערבוב'}]};
 let http: HttpTestingController;
 let auth: AuthService;

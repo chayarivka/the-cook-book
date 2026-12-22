@@ -4,10 +4,11 @@
       <a #back class="action-link" routerLink="/app/recipes"><span aria-hidden="true">→</span> למתכונים שלי</a>
       @if (recipe(); as item) {
         <div class="flex flex-wrap items-center gap-4">
+          <app-favorite-button #favorite [recipe]="item" [disabled]="disabled()" (changed)="favoriteChanged(item.id, $event)" />
           @if (!disabled()) {
             <a matButton="filled" [routerLink]="['/app/recipes', item.id, 'edit']">{{ labels.edit }}</a>
           }
-          <button type="button" class="remove" [disabled]="disabled()" (click)="confirm()">מחיקה</button>
+          <button type="button" class="remove" [disabled]="disabled() || favorite.busy()" (click)="confirm()">מחיקה</button>
         </div>
       }
     </div>

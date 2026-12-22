@@ -1,10 +1,12 @@
 @if (current()) {
   <div class="intro flex flex-wrap items-center justify-between gap-4">
     <div>
-      <h1 #heading tabindex="-1">המתכונים שלי</h1>
-      <p>כל המתכונים ששמרתם בספר האישי שלכם.</p>
+      <h1 #heading tabindex="-1">{{ favoritesOnly ? 'המועדפים שלי' : 'המתכונים שלי' }}</h1>
+      <p>{{ favoritesOnly ? 'מתכונים שסימנתם בלב בספר האישי שלכם.' : 'כל המתכונים ששמרתם בספר האישי שלכם.' }}</p>
     </div>
-    @if (showFilters()) {
+    @if (favoritesOnly) {
+      <a class="action-link" routerLink="/app/recipes">לכל המתכונים שלי</a>
+    } @else if (showFilters()) {
       <a matButton="filled" routerLink="/app/recipes/new">הוספת מתכון</a>
     }
   </div>
@@ -70,7 +72,8 @@
       @for (recipe of recipes(); track recipe.id) {
         @let recent = recipe.id === created;
         <li [class.recent]="recent">
-          <app-recipe-card [recipe]="recipe" [created]="recent" />
+          <app-recipe-card [recipe]="recipe" [created]="recent" [sorting]="state() === 'loading'"
+            (favoriteChange)="favoriteChanged(recipe.id, $event, heading)" />
         </li>
       }
     </ul>
@@ -79,8 +82,13 @@
   } @else if (state() === 'ready' && !missing()) {
     <div class="empty">
       <img src="/book.svg" width="90" height="72" alt="">
-      <app-ui-state kind="empty"><h2>ספר המתכונים שלכם מתחיל כאן</h2></app-ui-state>
-      <a matButton="filled" routerLink="/app/recipes/new">הוספת המתכון הראשון</a>
+      @if (favoritesOnly) {
+        <app-ui-state kind="empty"><h2>עדיין אין מתכונים במועדפים</h2></app-ui-state>
+        <p>לחצו על הלב ליד מתכון כדי לשמור אותו כאן.</p>
+      } @else {
+        <app-ui-state kind="empty"><h2>ספר המתכונים שלכם מתחיל כאן</h2></app-ui-state>
+        <a matButton="filled" routerLink="/app/recipes/new">הוספת המתכון הראשון</a>
+      }
     </div>
   }
 }

@@ -5,7 +5,10 @@ import { ingredientName } from "./ingredients.js";
 import { measurement } from "./measurement.js";
 import { positiveInt, resourceId } from "./resourceId.js";
 
+export const favoriteInput = z.strictObject({ isFavorite: z.boolean() });
+
 const recipeQuery = z.strictObject({
+  favoritesOnly: z.literal("true").optional(),
   q: z.string().regex(/^[^\p{Cc}\p{Cs}]*$/u).trim().min(1)
     .refine(value => Array.from(value).length <= 150).optional(),
   categoryId: resourceId.optional(),

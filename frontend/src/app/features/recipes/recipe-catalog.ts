@@ -1,7 +1,7 @@
 import { afterNextRender, Component, computed, effect, ElementRef, inject, Injector, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { MatButton } from '@angular/material/button';
 import { EMPTY, of, switchMap, timer } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -24,6 +24,7 @@ export class RecipeCatalog {
   private readonly api = inject(RecipesService);
   private readonly injector = inject(Injector);
   private readonly host = inject<ElementRef<HTMLElement>>(ElementRef);
+  readonly favoritesOnly = inject(ActivatedRoute).snapshot.data['favoritesOnly'] === true;
   private readonly categoryApi = inject(CategoriesService);
   private readonly request = signal<{ params: RecipeQuery; reason: 'search' | 'sort' | 'load' }>({
     params: {}, reason: 'load',
@@ -90,7 +91,7 @@ export class RecipeCatalog {
       this.state.set('loading');
       const valid = () => this.current() && this.request() === active;
       const request = (reason === 'search' ? timer(300) : of(0)).pipe(
-        switchMap(() => valid() ? this.api.list(params) : EMPTY),
+        switchMap(() => valid() ? this.api.list(this.favoritesOnly ? { ...params, favoritesOnly: 'true' } : params) : EMPTY),
       ).subscribe({
         next: rows => {
           if (!valid()) return;
@@ -109,6 +110,16 @@ export class RecipeCatalog {
       });
       cleanup(() => request.unsubscribe());
     });
+  }
+
+  favoriteChanged(id: number, value: boolean | null, heading: HTMLElement) {
+    if (!this.current()) return;
+    if (value === null || (this.favoritesOnly && !value)) {
+      this.recipes.update(rows => rows.filter(row => row.id !== id));
+      heading.focus();
+    } else {
+      this.recipes.update(rows => rows.map(row => row.id === id ? { ...row, isFavorite: value } : row));
+    }
   }
 
   retryCategories() { this.categoryAttempt.update(n => n + 1); }

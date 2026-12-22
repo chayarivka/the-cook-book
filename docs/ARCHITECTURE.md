@@ -180,6 +180,7 @@ excessive whitespace can exceed the byte limit (413).
 | GET /api/recipes/:id | 200 detail |
 | POST /api/recipes | 201 detail and Location |
 | PUT /api/recipes/:id | 200 detail after full replacement of editable content |
+| PATCH /api/recipes/:id/favorite | 200 confirmed `{ id, isFavorite }` |
 | DELETE /api/recipes/:id | 204, missing or foreign IDs give 404 |
 
 The unpaginated collection returns compact summaries. Without parameters it
@@ -204,7 +205,7 @@ sortOrder and stepNumber. Clients cannot submit IDs for lines or catalog
 ingredients, positions, owner, timestamps, image paths or favorite state.
 
 Summaries return id, name, description, category (id and name), preparationTime,
-servings, difficulty, foodType, createdAt and updatedAt. Details add ordered
+servings, difficulty, foodType, isFavorite, createdAt and updatedAt. Details add ordered
 ingredients (ingredientId, canonical name, quantity, unit, sortOrder) and steps
 (stepNumber, instruction). Quantities use plain decimal strings without
 trailing fractional zeros, or null. Standalone GETs use REPEATABLE READ
@@ -380,17 +381,38 @@ Reject unknown, repeated or invalid values with 400.
 - `categoryId` and `maxPreparationTime` are positive decimal Int32 values
   without leading zeros. Minutes are inclusive. `foodType` is Dairy, Meat
   or Pareve. Intersect all filters with the authenticated owner's scope.
+- `favoritesOnly` accepts only the literal `true` when present. Intersect the
+  favorite flag with ownership and all other filters before sorting.
 - `sort` defaults to `recent`. Use `time` for shortest first or `alphabetical`
   for Hebrew ascending order. Both break ties by recent order. The service
   applies a stable Hebrew Intl.Collator sort to the matching summaries after
   the read transaction, independently of the database locale. Revisit this
   in-memory step if pagination is introduced.
 
-The catalog starts with a plain GET on each entry. Load category options once
+The personal catalog starts with a plain GET on each entry. Load category options once
 after a nonempty result, with independent retry. Debounce typed searches for
 300 ms. Other controls and reset apply immediately. Superseded requests and
 photo resources are released. A filtered empty result offers reset instead
 of the first-recipe prompt. Query values stay out of browser navigation state.
+
+## Favorites (T22)
+
+PATCH /api/recipes/:id/favorite requires an authenticated session, allowed
+Origin and CSRF token. Accept only a JSON object with one boolean field
+`isFavorite`. Set the requested value in an owner-scoped update. Missing
+and foreign recipes return the same 404. Recipe editing preserves this flag.
+
+The protected /app/favorites route configures RecipeCatalog to include
+`favoritesOnly=true` on every list request, including reset and retry.
+Distinguish an empty favorites list from a search with no matches.
+
+Cards and details share FavoriteButton. Apply confirmed changes only to the
+same recipe and session. Removing a favorite from Favorites releases the
+card's photo and moves focus to the heading. RecipesService tracks pending
+writes by session and recipe so duplicate writes are blocked and subsequent
+list and detail reads wait for relevant writes. After an uncertain result,
+the button checks the saved detail with GET before allowing another change.
+Never replay PATCH automatically.
 
 ### Consolidated local Windows review after T22
 
