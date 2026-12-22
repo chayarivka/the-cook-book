@@ -1,6 +1,6 @@
 import type { RequestHandler } from "express";
 import type { recipeService } from "../services/recipes.js";
-import { recipeInput, recipeIssues } from "../validators/recipes.js";
+import { recipeInput, recipeIssues, parseRecipeQuery } from "../validators/recipes.js";
 import { resourceId } from "../validators/resourceId.js";
 
 type Service = ReturnType<typeof recipeService>;
@@ -20,11 +20,12 @@ function detail({ ingredients, ...recipe }: Awaited<ReturnType<Service["get"]>>)
 
 export function recipeController(service: Service) {
   const list: RequestHandler = async (req, res) => {
-    if (Object.keys(req.query).length) {
+    const query = parseRecipeQuery(req.url, req.query);
+    if (!query) {
       res.status(400).json({ error: "Invalid recipe" });
       return;
     }
-    res.json((await service.list(res.locals.session)).map(summary));
+    res.json((await service.list(res.locals.session, query)).map(summary));
   };
 
   const get: RequestHandler = async (req, res) => {

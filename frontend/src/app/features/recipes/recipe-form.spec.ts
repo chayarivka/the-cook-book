@@ -236,6 +236,7 @@ it('redirects a confirmed creation once and marks the returned ID even with dupl
   expect(TestBed.inject(Router).url).toBe('/app/recipes');
   http.expectOne(api).flush([{...detail,id:6}, detail]);
   harness.detectChanges();
+  http.expectOne('/api/categories').flush(categories);
   expect(harness.routeNativeElement?.querySelector('.recent a.action-link')?.getAttribute('href')).toBe(edit);
   expect(harness.routeNativeElement?.querySelector('[data-kind=success]')).toBeTruthy();
   expect(history.state?.createdRecipeId).toBeUndefined();
@@ -281,5 +282,6 @@ it('waits for image confirmation before redirecting and retries only the list on
   harness.detectChanges();
   http.expectOne({method:'GET',url:api}).flush([detail]);
   harness.detectChanges();
+  http.expectOne('/api/categories').flush(categories);
   expect(root.querySelector('.recent')).toBeTruthy();
 });

@@ -1,6 +1,6 @@
 import { Prisma } from "../generated/prisma/client.js";
 import type { Identity } from "../services/auth.js";
-import type { RecipeInput } from "../validators/recipes.js";
+import type { RecipeInput, RecipeQuery } from "../validators/recipes.js";
 import { ownership, requireOwned } from "./ownership.js";
 
 type Client = Prisma.TransactionClient;
@@ -12,9 +12,22 @@ const summary = {
   category: { select: { id: true, name: true } },
 } as const;
 
-export function list(db: Client, { userId }: Session) {
+export function list(db: Client, { userId }: Session, query: RecipeQuery) {
+  const { q, categoryId, foodType, maxPreparationTime, sort } = query;
+  const where: Prisma.RecipeWhereInput = { userId, categoryId, foodType };
+  if (maxPreparationTime) where.preparationTime = { lte: maxPreparationTime };
+  if (q) {
+    // Prisma contains uses ILIKE. Escape pattern metacharacters as well as the escape character.
+    const match = { contains: q.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" } as const;
+    where.OR = [
+      { name: match }, { description: match },
+      { ingredients: { some: { ingredient: { name: match } } } },
+    ];
+  }
+  const orderBy: Prisma.RecipeOrderByWithRelationInput[] = [{ createdAt: "desc" }, { id: "desc" }];
+  if (sort === "time") orderBy.unshift({ preparationTime: "asc" });
   return db.recipe.findMany({
-    where: { userId }, select: summary, orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    where, select: summary, orderBy,
   });
 }
 

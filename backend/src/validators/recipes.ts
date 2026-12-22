@@ -3,7 +3,28 @@ import { Difficulty, FoodType } from "../generated/prisma/client.js";
 import { displayName } from "./displayName.js";
 import { ingredientName } from "./ingredients.js";
 import { measurement } from "./measurement.js";
-import { positiveInt } from "./resourceId.js";
+import { positiveInt, resourceId } from "./resourceId.js";
+
+const recipeQuery = z.strictObject({
+  q: z.string().regex(/^[^\p{Cc}\p{Cs}]*$/u).trim().min(1)
+    .refine(value => Array.from(value).length <= 150).optional(),
+  categoryId: resourceId.optional(),
+  foodType: z.enum(FoodType).optional(),
+  maxPreparationTime: resourceId.optional(),
+  sort: z.enum(["recent", "time", "alphabetical"]).default("recent"),
+});
+export type RecipeQuery = z.infer<typeof recipeQuery>;
+
+// Express tolerates bad percent encodings and truncates long query strings.
+// Validate the original encoding and pair count before trusting its decoded values.
+export function parseRecipeQuery(url: string, values: unknown) {
+  const raw = url.slice(url.indexOf("?") + 1);
+  if (url.includes("?")) {
+    if (raw.split("&").length > recipeQuery.keyof().options.length) return;
+    try { decodeURIComponent(raw); } catch { return; }
+  }
+  return recipeQuery.safeParse(values).data;
+}
 
 function multiline(max: number) {
   return z.string().transform(text => text.replace(/\r\n?/g, "\n"))

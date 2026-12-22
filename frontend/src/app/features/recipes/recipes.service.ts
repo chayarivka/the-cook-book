@@ -27,6 +27,13 @@ export interface RecipeSummary extends Omit<RecipeInput, 'categoryId' | 'steps' 
   id: number; category: Pick<Category, 'id' | 'name'>; hasImage: boolean;
 }
 export type Detail = RecipeSummary & Pick<RecipeInput, 'steps' | 'ingredients'>;
+export type RecipeQuery = {
+  q?: string;
+  categoryId?: string;
+  foodType?: keyof typeof foods;
+  maxPreparationTime?: string;
+  sort?: 'recent' | 'time' | 'alphabetical';
+};
 export interface Suggestion { id: number; name: string }
 
 @Injectable({ providedIn: 'root' })
@@ -37,7 +44,7 @@ export class RecipesService {
   private image(id: number) { return this.base + '/' + id + '/image'; }
 
   suggestions(q: string) { return this.http.get<Suggestion[]>(this.api + '/ingredients', { params: { q } }); }
-  list() { return this.http.get<RecipeSummary[]>(this.base); }
+  list(params: RecipeQuery = {}) { return this.http.get<RecipeSummary[]>(this.base, { params }); }
   get(id: number) { return this.http.get<Detail>(this.base + '/' + id); }
   remove(id: number) { return this.http.delete<void>(this.base + '/' + id, { observe: 'response' }); }
   save(id: number | null, body: RecipeInput) {

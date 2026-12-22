@@ -50,7 +50,7 @@ function payload(name = "לחם") {
     steps: [{ instruction: "לערבב" }, { instruction: "לאפות" }],
   };
 }
-const post = (body = payload()) => request(app).post(url).set(a.headers).send(body);
+const post = (body = payload(), owner = a) => request(app).post(url).set(owner.headers).send(body);
 const path = (id: number) => url + "/" + id;
 const get = (id: number) => request(app).get(path(id)).set(a.headers);
 const put = (id: number, body = payload()) => request(app).put(path(id)).set(a.headers).send(body);
@@ -272,4 +272,46 @@ it("rejects stale sessions before access and unsupported IDs in nested writes", 
     { path: ["ingredients", 0], code: "unexpected_fields" },
     { path: ["steps", 0], code: "unexpected_fields" },
   ]);
+});
+
+it.each(["q=", "q=%00", "q=%ZZ", "q=%FF", "q=" + "a".repeat(151), "q=x&q=y", "categoryId=01", "categoryId=2147483648",
+  "maxPreparationTime=0", "maxPreparationTime=1.5", "foodType=Fish", "sort=desc", "sort[]=time", "favorite=true",
+])("rejects malformed collection parameter %s", async query => {
+  await request(app).get(url + "?" + query).set(a.headers).expect(400);
+});
+
+it("matches literal substrings across fields without duplicates or cross-owner results", async () => {
+  const owner = await account();
+  const marker = "Cake%_\\";
+  const saved = (await post({ ...payload(marker), categoryId: owner.categoryId, description: "Vanilla" }, owner).expect(201)).body;
+  await post({ ...payload("CakeXYZ"), categoryId: owner.categoryId, ingredients: [payload().ingredients[1]] }, owner).expect(201);
+  await request(app).post(url).set(b.headers).send({ ...payload(marker), categoryId: b.categoryId }).expect(201);
+  for (const q of ["caKe%_", "%", "_", "\\", "NILL", "fLOuR"]) {
+    const { body } = await request(app).get(url).set(owner.headers).query({ q }).expect(200);
+    expect(body.map((row: { id: number }) => row.id)).toEqual([saved.id]);
+    expect(body[0]).not.toHaveProperty("ingredients");
+  }
+  await request(app).get(url).set(owner.headers).query({ categoryId: b.categoryId }).expect(200, []);
+});
+
+it("combines inclusive time, category, food type and Hebrew search with deterministic ordering", async () => {
+  const owner = await account();
+  const save = async (name: string, overrides = {}) =>
+    (await post({ ...payload(name), categoryId: owner.categoryId, ...overrides }, owner).expect(201)).body.id;
+  const first = await save("ביצה");
+  const second = await save("תפוח", { preparationTime: 25 });
+  const third = await save("ביצה");
+  await save("דג", { foodType: "Meat" });
+  const other = await db.category.create({ data: { name: "אחר", userId: owner.userId } });
+  await save("פרי", { categoryId: other.id });
+  await save("עוגה", { preparationTime: 46 });
+  await save("מרק", { ingredients: [payload().ingredients[0]] });
+  const filters = { q: "מלח", foodType: "Pareve", categoryId: owner.categoryId, maxPreparationTime: 45 };
+  for (const [sort, expected] of Object.entries({
+    recent: [third, second, first], time: [second, third, first], alphabetical: [third, first, second],
+  })) {
+    const { body } = await request(app).get(url).set(owner.headers).query({ ...filters, sort }).expect(200);
+    expect(body.map((r: { id: number }) => r.id)).toEqual(expected);
+  }
+  await request(app).get(url).set(owner.headers).query({ ...filters, maxPreparationTime: 24 }).expect(200, []);
 });

@@ -182,8 +182,9 @@ excessive whitespace can exceed the byte limit (413).
 | PUT /api/recipes/:id | 200 detail after full replacement of editable content |
 | DELETE /api/recipes/:id | 204, missing or foreign IDs give 404 |
 
-The collection accepts no query parameters and is unpaginated. Its response
-size grows with the owner's recipe count. Revisit pagination with the catalog.
+The unpaginated collection returns compact summaries. Without parameters it
+returns all owned recipes in descending creation and ID order. See T21 for
+optional filters and ordering. Response size grows with the number of matches.
 Path IDs are positive decimal Int32 values without leading zeros.
 
 POST and PUT share one strict body. Require name (1–150 Unicode code points),
@@ -334,9 +335,9 @@ Concurrent edits remain last-write-wins.
 ## Personal recipe catalog (T19)
 
 The guarded lazy route `/app/recipes` requests the signed-in owner's summaries
-through RecipesService. Send no query parameters, preserve the server order
-and track cards by ID. The list remains unpaginated. Cards link to the editor
-and require no category or detail requests. Editing stays in place on save.
+through RecipesService. Preserve server order and track cards by ID. Cards link
+to details and the editor without per-card category or detail requests.
+Editing stays in place on save.
 Cancel and return use the existing draft guard.
 
 After creation and resolution of any image change, pass the confirmed ID
@@ -365,6 +366,31 @@ DELETE requires explicit consent for the current recipe and session. Only
 with transient success feedback. Missing and foreign recipes share one
 unavailable state. An uncertain result requires a GET before another
 confirmation. The client never deletes the associated photo separately.
+
+## Catalog search and filters (T21)
+
+Only GET /api/recipes accepts these optional scalar recipe list parameters.
+Reject unknown, repeated or invalid values with 400.
+
+- `q` is trimmed, 1–150 Unicode code points, without controls or unpaired
+  surrogates. Match literal case-insensitive substrings in the recipe name,
+  description or any linked ingredient name. Escape backslash, percent and
+  underscore for PostgreSQL ILIKE. The relation predicate returns each
+  matching recipe once.
+- `categoryId` and `maxPreparationTime` are positive decimal Int32 values
+  without leading zeros. Minutes are inclusive. `foodType` is Dairy, Meat
+  or Pareve. Intersect all filters with the authenticated owner's scope.
+- `sort` defaults to `recent`. Use `time` for shortest first or `alphabetical`
+  for Hebrew ascending order. Both break ties by recent order. The service
+  applies a stable Hebrew Intl.Collator sort to the matching summaries after
+  the read transaction, independently of the database locale. Revisit this
+  in-memory step if pagination is introduced.
+
+The catalog starts with a plain GET on each entry. Load category options once
+after a nonempty result, with independent retry. Debounce typed searches for
+300 ms. Other controls and reset apply immediately. Superseded requests and
+photo resources are released. A filtered empty result offers reset instead
+of the first-recipe prompt. Query values stay out of browser navigation state.
 
 ### Consolidated local Windows review after T22
 
