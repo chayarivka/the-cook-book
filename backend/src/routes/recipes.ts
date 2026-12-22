@@ -1,3 +1,4 @@
+import { requireJson } from "../middlewares/requireJson.js";
 import { recipeImageController } from "../controllers/recipeImages.js";
 import type { ImageStorageService } from "../services/imageStorage.js";
 import { json, Router } from "express";
@@ -11,7 +12,7 @@ import { recipeService } from "../services/recipes.js";
 export function recipeRoutes(db: PrismaClient | undefined, config: AuthConfig, auth: AuthService, storage?: ImageStorageService) {
   const router = Router();
   const body = json({ limit: "2mb" });
-  const { list, get, save, favorite, requireJson, remove, identify } = recipeController(recipeService(db, storage));
+  const { list, get, save, favorite, remove, identify } = recipeController(recipeService(db, storage));
   const images = recipeImageController(db, storage);
   router.use(authenticate(auth, config));
   router.get("/", list);

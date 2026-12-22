@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "rootDir": "..",
     "strict": true,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
