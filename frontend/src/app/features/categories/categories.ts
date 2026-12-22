@@ -6,12 +6,12 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatDialog, MatDialogRef } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { Observable } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { UiState } from '../../shared/ui-state/ui-state';
 import { CategoriesService, Category } from './categories.service';
-import { CategoryDeleteDialog } from './category-delete-dialog';
+import { confirmDelete } from '../../shared/confirm-delete';
 
 import { clean, displayNameError } from '../../shared/display-name';
 
@@ -26,7 +26,7 @@ export class Categories {
   private readonly destroy = inject(DestroyRef);
   private readonly injector = inject(Injector);
   private readonly dialog = inject(MatDialog);
-  private confirmation?: MatDialogRef<CategoryDeleteDialog>;
+  private confirmation?: ReturnType<typeof confirmDelete>;
   private readonly input = viewChild<ElementRef<HTMLInputElement>>('input');
   private readonly session = this.auth.csrf;
   readonly current = computed(() => !!this.session && this.session === this.auth.csrf);
@@ -107,9 +107,9 @@ export class Categories {
 
   confirm(row: Category) {
     if (this.actionsDisabled() || row.isDefault || this.confirmation) return;
-    this.confirmation = this.dialog.open(CategoryDeleteDialog, {
-      data: row.name, direction: 'rtl', ariaDescribedBy: 'delete-description',
-      width: '28rem', maxWidth: '92vw', maxHeight: '90dvh', autoFocus: 'first-tabbable',
+    this.confirmation = confirmDelete(this.dialog, {
+      title: 'מחיקת קטגוריה', subject: 'הקטגוריה', name: row.name,
+      consequence: 'כל המתכונים בקטגוריה זו יועברו לקטגוריה „ללא קטגוריה”. המתכונים עצמם לא יימחקו.',
     });
     this.confirmation.afterClosed().pipe(takeUntilDestroyed(this.destroy)).subscribe(confirmed => {
       this.confirmation = undefined;

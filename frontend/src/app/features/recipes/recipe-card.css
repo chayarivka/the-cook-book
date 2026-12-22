@@ -30,8 +30,8 @@ img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover
 h2 { margin-top: var(--unit); font-size: 1.875rem; }
 p { margin: var(--space-sm) 0 var(--space-lg); display: -webkit-box; -webkit-box-orient: vertical;
   -webkit-line-clamp: 3; overflow: hidden; }
-.facts { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: auto; padding-block: var(--space-md);
-  border-block: var(--line); font-size: .9375rem; line-height: 1.3; }
-.facts span + span { border-inline-start: 1px solid var(--sage); padding-inline-start: var(--space-sm); }
+app-recipe-facts { margin-top: auto; padding-block: var(--space-md); border-block: var(--line); font-size: .9375rem; }
+h2 a { color: inherit; text-decoration: none; }
+h2 a:hover { text-decoration: underline; }
 a { align-self: start; }
 a:hover { color: var(--ink); }

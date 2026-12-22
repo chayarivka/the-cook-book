@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { editor, fieldErrors, ingredient, payload, positive, step, syncUnit } from './recipe-form.model';
+import { editor, fieldErrors, ingredient, payload, step, syncUnit } from './recipe-form.model';
+import { positive } from './positive';
 import { units } from './recipes.service';
 
 it.each(Object.keys(units) as (keyof typeof units)[])('serializes %s exactly', unit => {

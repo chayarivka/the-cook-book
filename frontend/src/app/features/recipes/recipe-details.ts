@@ -1,0 +1,118 @@
+import { Component, computed, effect, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
+import { MatButton } from '@angular/material/button';
+import { MatDialog } from '@angular/material/dialog';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { map, Subscription } from 'rxjs';
+import { AuthService } from '../../core/auth/auth.service';
+import { confirmDelete } from '../../shared/confirm-delete';
+import { UiState } from '../../shared/ui-state/ui-state';
+import { positive } from './positive';
+import { RecipeFacts } from './recipe-facts';
+import { storedPhoto } from './recipe-photo';
+import { Detail, recipeLabels, RecipesService, units } from './recipes.service';
+
+@Component({
+  imports: [MatButton, RouterLink, UiState, RecipeFacts],
+  templateUrl: './recipe-details.html',
+  styleUrl: './recipe-details.css',
+})
+export class RecipeDetails {
+  private readonly api = inject(RecipesService);
+  private readonly router = inject(Router);
+  private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
+  private readonly session = this.auth.csrf;
+  private readonly key = toSignal(inject(ActivatedRoute).paramMap.pipe(map(p => p.get('id'))));
+  private readonly attempt = signal(0);
+  private requests = new Subscription();
+  private confirmation?: ReturnType<typeof confirmDelete>;
+  readonly current = computed(() => !!this.session && this.session === this.auth.csrf);
+  readonly labels = recipeLabels;
+  readonly recipe = signal<Detail | null>(null);
+  readonly state = signal<'loading' | 'ready' | 'missing' | 'failed' | 'deleting' | 'uncertain' | 'deleted'>('loading');
+  readonly disabled = computed(() => this.state() !== 'ready' || this.auth.busy() || !this.current());
+  readonly units = units;
+  readonly photo = storedPhoto(computed(() => {
+    const item = this.recipe();
+    return item?.hasImage && this.current() ? item.id : null;
+  }));
+
+  constructor() {
+    effect(cleanup => {
+      const key = this.key();
+      this.attempt();
+      this.recipe.set(null);
+      if (!this.current() || !key || !positive(key)) return this.state.set('missing');
+      const id = Number(key);
+      const requests = new Subscription();
+      this.requests = requests;
+      cleanup(() => {
+        requests.unsubscribe();
+        this.confirmation?.close();
+        this.confirmation = undefined;
+      });
+      this.state.set('loading');
+      requests.add(this.api.get(id).subscribe({
+        next: item => {
+          if (!this.matches(id)) return;
+          if (item.id !== id) return this.state.set('failed');
+          this.recipe.set(item);
+          this.state.set('ready');
+        },
+        error: error => {
+          if (this.matches(id)) this.state.set(error.status === 404 ? 'missing' : 'failed');
+        },
+      }));
+    });
+  }
+
+  private matches(id: number) {
+    return this.current() && this.key() === String(id);
+  }
+
+  retry() {
+    if (this.state() !== 'failed' && this.state() !== 'uncertain') return;
+    this.state.set('loading');
+    this.attempt.update(n => n + 1);
+  }
+
+  confirm() {
+    const item = this.recipe();
+    if (!item || !this.matches(item.id) || this.disabled() || this.confirmation) return;
+    const ref = this.confirmation = confirmDelete(this.dialog, {
+      title: 'מחיקת מתכון', subject: 'המתכון', name: item.name,
+      consequence: 'המתכון יוסר מהספר האישי. לא ניתן לבטל פעולה זו.',
+    });
+    this.requests.add(ref.afterClosed().subscribe(confirmed => {
+      this.confirmation = undefined;
+      if (confirmed !== true || !this.matches(item.id) || this.disabled() || this.recipe() !== item) return;
+      this.remove(item.id);
+    }));
+  }
+
+  private remove(id: number) {
+    this.state.set('deleting');
+    this.requests.add(this.api.remove(id).subscribe({
+      next: response => {
+        if (!this.matches(id)) return;
+        if (response.status !== 204) return this.state.set('uncertain');
+        this.recipe.set(null);
+        this.state.set('deleted');
+        void this.router.navigate(['/app/recipes'], {
+          replaceUrl: true, info: { deleted: true },
+        }).catch(() => false); // A manual catalog link remains if navigation fails.
+      },
+      error: error => {
+        if (!this.matches(id)) return;
+        if (error.status === 404) {
+          this.recipe.set(null);
+          this.state.set('missing');
+        } else {
+          // A lost response can follow a committed deletion. Only a new read can re-enable actions.
+          this.state.set('uncertain');
+        }
+      },
+    }));
+  }
+}
