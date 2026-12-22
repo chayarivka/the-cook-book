@@ -69,22 +69,7 @@
               @let c = row.controls;
               <div class="line" role="group" [attr.aria-label]="'מרכיב ' + (i+1)">
                 <app-ingredient-name [id]="'ingredients'+i" [position]="i+1" [control]="c.name" />
-                <div>
-                  <label [for]="'quantity'+i">כמות</label>
-                  <input [id]="'quantity'+i" dir="ltr" inputmode="decimal" [formControl]="c.quantity" [required]="c.quantity.enabled"
-                    [attr.aria-invalid]="c.quantity.touched && c.quantity.invalid" [attr.aria-describedby]="'quantity'+i+'-error'">
-                  @if (c.quantity.disabled) { <small>אין צורך בכמות</small> }
-                  <ng-container *ngTemplateOutlet="issue; context: {$implicit:c.quantity,key:'quantity'+i}" />
-                </div>
-                <div>
-                  <label [for]="'unit'+i">יחידת מידה</label>
-                  <select [id]="'unit'+i" [formControl]="c.unit" required (change)="syncUnit(row)"
-                    [attr.aria-invalid]="c.unit.touched && c.unit.invalid" [attr.aria-describedby]="'unit'+i+'-error'">
-                    <option [ngValue]="null">בחירה</option>
-                    @for (opt of units; track opt[0]) { <option [value]="opt[0]">{{ opt[1] }}</option> }
-                  </select>
-                  <ng-container *ngTemplateOutlet="issue; context: {$implicit:c.unit,key:'unit'+i}" />
-                </div>
+                <app-measurement-fields [row]="row" [suffix]="i" />
                 <button matButton="filled" class="secondary" type="button" [disabled]="fields.ingredients.length === 1"
                   [attr.aria-label]="'הסרת מרכיב '+(i+1)" (click)="remove(fields.ingredients,i,'ingredients')">הסרה</button>
               </div>

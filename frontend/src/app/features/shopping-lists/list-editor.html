@@ -1,0 +1,108 @@
+@if (current()) {
+  <a class="action-link" routerLink="/app/shopping-lists">→ לכל רשימות הקניות</a>
+  <h1><bdi>{{ saved()?.name || (id() ? 'רשימת קניות' : 'רשימה חדשה') }}</bdi></h1>
+  @if (busy()) { <app-ui-state kind="loading">מעדכנים נתונים…</app-ui-state> }
+  @if (message()) { <app-ui-state kind="success">{{ message() }}</app-ui-state> }
+  @if (missing()) {
+    <app-ui-state kind="error">הרשימה אינה זמינה.</app-ui-state>
+  } @else if (error()) {
+    <app-ui-state kind="error">{{ error() }}
+      @if (!busy() && (recovery() === 'read' || (id() && !saved()))) {
+        <button matButton="filled" (click)="read()">בדיקת המצב השמור</button>
+      }
+    </app-ui-state>
+  }
+  @if (recovery() === 'review') {
+    <section class="panel review">
+      @if (id()) {
+        <p>הרשימה העדכנית מוצגת למטה. בדקו אותה מול השינויים שהזנתם לפני פעולה נוספת.</p>
+      } @else {
+        <p>ייתכן שהרשימה נוצרה. בדקו את הרשימות השמורות כדי למנוע כפילות לפני שמירה נוספת.</p>
+        @for (list of candidates(); track list.id) {
+          <a class="action-link" [routerLink]="['/app/shopping-lists',list.id]" target="_blank" rel="noopener">
+            <bdi>{{ list.name }}</bdi> · {{ list.id }} (חלון חדש)
+          </a>
+        } @empty { <p>לא נמצאו רשימות שמורות.</p> }
+      }
+      <button matButton="filled" (click)="resume()">בדקתי, המשך עריכה</button>
+    </section>
+  }
+  <fieldset [disabled]="busy() || !!recovery() || missing()">
+    @if (draft() || panel() === 'rename') {
+      <label for="list-name">שם הרשימה</label>
+      <input id="list-name" required [formControl]="name" dir="auto" [attr.aria-invalid]="name.touched && name.invalid">
+      @if (name.touched && name.invalid) { <small role="alert">{{ name.getError('message') }}</small> }
+    }
+    @if (panel(); as mode) {
+      <section class="panel">
+        @if (mode === 'recipes') {
+          <app-recipe-selector #picker [action]="id() ? 'הוספה לרשימה' : 'תצוגה מקדימה'" (choose)="choose($event)" />
+          @if (!id() && !picker.selected().size) { <button class="link" (click)="start([])">יצירת רשימה ידנית</button> }
+        } @else if (mode === 'rename') {
+          <button matButton="filled" (click)="saveName()">שמירת השם</button>
+        } @else {
+          @let controls = line.controls;
+          @if (!editing) {
+            <h2>הוספת פריט</h2>
+            <app-ingredient-name [id]="'manual-name'" [position]="1" [control]="controls.name" />
+          } @else {
+            <h2>עריכת כמות · <bdi>{{ editing.name }}</bdi> ({{ units[editing.unit] }})</h2>
+          }
+          <app-measurement-fields [row]="line" suffix="-shopping" [fixedUnit]="!!editing" />
+          <button matButton="filled" (click)="saveLine()">{{ editing ? 'עדכון כמות' : 'הוספת פריט לרשימה' }}</button>
+        }
+        @if (id() || draft()) { <button class="link" (click)="closePanel()">ביטול</button> }
+      </section>
+    }
+    @if (draft() || saved()) {
+      @if (!panel()) {
+        <div class="actions">
+          <button matButton="filled" (click)="open('manual')">+ פריט ידני</button>
+          @if (saved()) {
+            <button class="link" (click)="open('recipes')">הוספת מתכונים</button>
+            <button class="link" (click)="open('rename')">שינוי שם</button>
+          }
+        </div>
+      }
+      <section class="paper">
+        @if (saved()) {
+          <div class="row" role="status">
+            <h2>נקנו {{ purchased() }} מתוך {{ rows().length }}</h2>
+            <progress [value]="purchased()" [max]="rows().length || 1" aria-label="התקדמות הקניות"></progress>
+          </div>
+        } @else {
+          <h2>מצרכים לקנייה · {{ included().length }}</h2>
+          <p>סמנו מה כבר יש בבית. פריטים אלו לא יישמרו ברשימה.</p>
+        }
+        <ul role="list">
+          @for (row of rows(); track row.id) {
+            <li class="row shopping-item">
+              <label class="check" [class.done]="row.excluded || row.isPurchased">
+                <input #box type="checkbox" [checked]="saved() ? row.isPurchased : !!row.excluded"
+                  [disabled]="!!panel()" (change)="saved() ? purchase(row, box) : exclude(row)">
+                <span>
+                  <bdi>{{ row.name }}</bdi> ·
+                  <strong><bdi dir="ltr">{{ row.quantity }}</bdi> {{ units[row.unit] }}</strong>
+                  <small>{{ saved() ? (row.isPurchased ? 'נקנה' : 'לרכישה') : (row.excluded ? 'החזרה לרשימה' : 'יש בבית') }}</small>
+                </span>
+              </label>
+              @if (!panel() && !row.excluded) {
+                <div class="actions">
+                  @if (row.quantity !== null) {
+                    <button class="link" [attr.aria-label]="'עריכת כמות ' + row.name" (click)="open('quantity',row)">כמות</button>
+                  }
+                  @if (saved()) {
+                    <button class="link" [attr.aria-label]="'הסרת ' + row.name" (click)="remove(row)">הסרה</button>
+                  }
+                </div>
+              }
+            </li>
+          } @empty { <app-ui-state kind="empty">הרשימה ריקה. אפשר להוסיף פריט ידני.</app-ui-state> }
+        </ul>
+      </section>
+      @if (draft() && !panel()) {
+        <button matButton="filled" (click)="saveName()">שמירת הרשימה</button>
+      }
+    }
+  </fieldset>
+}

@@ -3,7 +3,7 @@ import { clean, displayNameError } from '../../shared/display-name';
 import { Detail, difficulties, foods, Line, RecipeInput, units } from './recipes.service';
 import { positive } from './positive';
 
-const integer: ValidatorFn = c => positive(String(c.value)) ? null : { message: 'יש להזין מספר שלם חיובי עד 2147483647.' };
+export const integer: ValidatorFn = c => positive(String(c.value)) ? null : { message: 'יש להזין מספר שלם חיובי עד 2147483647.' };
 const text = (value: string) => value.replace(/\r\n?/g, '\n').trim();
 function multiline(max: number): ValidatorFn {
   return c => {

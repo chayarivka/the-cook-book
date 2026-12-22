@@ -3,6 +3,7 @@ import { authGuard } from './core/auth/auth.guard';
 
 import { leaveEditor } from './core/unsaved-changes';
 
+const shopping = () => import('./features/shopping-lists/list-editor').then(m => m.ListEditor);
 const catalog = () => import('./features/recipes/recipe-catalog').then(m => m.RecipeCatalog);
 const recipe = () => import('./features/recipes/recipe-form').then(m => m.RecipeForm);
 const form = () => import('./features/auth/auth-form').then(m => m.AuthForm);
@@ -12,6 +13,12 @@ export const routes: Routes = [
     path: '',
     loadComponent: () => import('./features/landing/welcome').then(m => m.Welcome),
   },
+  {
+    path: 'app/shopping-lists', canActivate: [authGuard],
+    loadComponent: () => import('./features/shopping-lists/saved-lists').then(m => m.SavedLists),
+  },
+  { path: 'app/shopping-lists/new', canActivate: [authGuard], canDeactivate: [leaveEditor], loadComponent: shopping },
+  { path: 'app/shopping-lists/:id', canActivate: [authGuard], canDeactivate: [leaveEditor], loadComponent: shopping },
   { path: 'app/recipes', canActivate: [authGuard], loadComponent: catalog },
   { path: 'app/favorites', canActivate: [authGuard], loadComponent: catalog, data: { favoritesOnly: true } },
   { path: 'app/recipes/new', loadComponent: recipe, canActivate: [authGuard], canDeactivate: [leaveEditor] },
