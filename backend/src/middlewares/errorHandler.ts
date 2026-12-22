@@ -1,3 +1,5 @@
+import { ListConflict } from "../repositories/shoppingLists.js";
+import { InvalidMeasurement } from "../services/shoppingLists.js";
 import { QuantityOutOfRange } from "../services/shoppingPreview.js";
 import { ImageError } from "../services/imageProcessing.js";
 import { RecipeConflict } from "../services/recipes.js";
@@ -14,6 +16,14 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, nex
   }
   if (error instanceof ImageError) {
     res.status(error.status).json({ error: error.message });
+    return;
+  }
+  if (error instanceof ListConflict) {
+    res.status(409).json({ error: "Shopping list changed" });
+    return;
+  }
+  if (error instanceof InvalidMeasurement) {
+    res.status(400).json({ error: "Invalid measurement" });
     return;
   }
   if (error instanceof QuantityOutOfRange) {
