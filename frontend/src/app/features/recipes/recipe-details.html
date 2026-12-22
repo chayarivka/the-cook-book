@@ -52,8 +52,32 @@
         <div class="columns">
           <section class="paper">
             <h2>מצרכים</h2>
+            <div class="servings">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="servings">מספר מנות</label>
+                <button type="button" class="reset" (click)="servings.reset(item.servings.toString())"
+                  [disabled]="servings.valid && selected() === item.servings">איפוס</button>
+              </div>
+              <div class="adjust" dir="ltr">
+                <button type="button" aria-label="הפחתת מנה" [disabled]="selected() === 1"
+                  (click)="servings.setValue((selected() - 1).toString())">−</button>
+                <input id="servings" inputmode="numeric" autocomplete="off" [formControl]="servings"
+                  [attr.aria-invalid]="servings.invalid" [attr.aria-describedby]="servings.invalid ? 'serving-info serving-error' : 'serving-info'">
+                <button type="button" aria-label="הוספת מנה" [disabled]="!canIncrease()"
+                  (click)="servings.setValue((selected() + 1).toString())">+</button>
+              </div>
+              <div id="serving-info" role="status">
+                במקור {{ item.servings }}
+                @if (selected() !== item.servings || servings.invalid) {
+                  · התאמה זמנית {{ selected() === 1 ? 'למנה אחת' : 'ל־' + selected() + ' מנות' }}
+                }
+              </div>
+              @if (servings.invalid) {
+                <div id="serving-error" role="alert">יש להזין מספר שלם בין 1 ל־2147483647 ללא אפס מוביל.</div>
+              }
+            </div>
             <ul role="list">
-              @for (line of item.ingredients; track $index) {
+              @for (line of ingredients(); track $index) {
                 <li>
                   @if (line.quantity !== null) {
                     <strong><bdi dir="ltr">{{ line.quantity }}</bdi> {{ units[line.unit] }}</strong>&nbsp;

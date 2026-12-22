@@ -50,3 +50,13 @@ ol li::marker { color: var(--chocolate); font: var(--bold) 1.625rem var(--headin
 @media (min-width: 52rem) {
   .columns { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
+
+.servings { padding-bottom: var(--space-sm); border-bottom: var(--line); }
+.servings label, .adjust input { margin: 0; }
+.servings button { color: var(--olive); cursor: pointer; font: inherit; }
+.reset { border: 0; background: transparent; text-decoration: underline; }
+.adjust { display: grid; grid-template-columns: var(--control) minmax(0, 1fr) var(--control); gap: var(--unit); }
+.adjust button { background: var(--light-sage); border: 1px solid var(--sage); border-radius: var(--radius); font-size: 1.5rem; }
+.servings button:disabled { opacity: .55; cursor: default; }
+.adjust input { padding-inline: var(--unit); min-width: 0; text-align: center; font-weight: var(--bold); }
+#serving-info { margin-top: var(--space-sm); font-size: .9375rem; }
