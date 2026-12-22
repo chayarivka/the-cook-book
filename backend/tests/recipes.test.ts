@@ -485,3 +485,146 @@ it("rejects underflow and exact overflow even when rounding would hide overflow"
   expect((await preview([large]).expect(200)).body.items[0].quantity).toBe("99999999.9999");
   expect((await preview([{ ...small, servings: 2 }]).expect(200)).body.items[0].quantity).toBe("0.0001");
 });
+
+const lists = "/api/shopping-lists";
+const sugar = { name: "Sugar", unit: "Gram", quantity: "1.25" };
+const createList = (items = [sugar], owner = a) =>
+  request(app).post(lists).set(owner.headers).send({ name: "Weekly", items }).expect(201);
+const readList = (id: number) => request(app).get(lists + "/" + id).set(a.headers).expect(200);
+
+it("creates independent snapshots, updates dashboard counts and cascades list deletion", async () => {
+  const owner = await account();
+  const recipe = await post({ ...payload(), categoryId: owner.categoryId }, owner).expect(201);
+  const { body } = await request(app).post(lists).set(owner.headers).send({
+    name: "  Weekend  ", recipes: [{ recipeId: recipe.body.id, servings: 8 }],
+  }).expect(201);
+  expect(body.name).toBe("Weekend");
+  expect(body.items).toHaveLength(3);
+  const endpoint = lists + "/" + body.id;
+  const count = async () => (await request(app).get(dashboard).set(owner.headers)).body.shoppingListCount;
+  expect(await count()).toBe(1);
+  await request(app).put(path(recipe.body.id)).set(owner.headers).send({
+    ...payload(), categoryId: owner.categoryId, ingredients: [sugar],
+  }).expect(200);
+  await request(app).delete(path(recipe.body.id)).set(owner.headers).expect(204);
+  expect((await request(app).get(endpoint).set(owner.headers).expect(200)).body).toEqual(body);
+  expect((await request(app).get(lists).set(owner.headers)).body).toMatchObject([{ id: body.id, name: body.name }]);
+  await request(app).delete(endpoint).set(owner.headers).send({ updatedAt: body.updatedAt }).expect(204);
+  expect(await count()).toBe(0);
+  expect(await db.shoppingListItem.count({ where: { shoppingListId: body.id } })).toBe(0);
+});
+
+it("merges normalized manual lines only within units and preserves first spelling and order", async () => {
+  const taste = { name: "sugar", quantity: null, unit: "ToTaste" };
+  const { body } = await request(app).post(lists).set(a.headers).send({ name: "Food", items: [
+    sugar, { ...sugar, name: " SUGAR " }, { ...sugar, unit: "Cup" }, taste, taste, { ...taste, unit: "AsNeeded" },
+  ] }).expect(201);
+  expect(body.items).toMatchObject([
+    { ...sugar, quantity: "2.5" }, { ...sugar, unit: "Cup" }, taste, { ...taste, unit: "AsNeeded" },
+  ]);
+});
+
+it("preserves purchased on ordinary edits, clears it on additions and advances every version", async () => {
+  const { body } = await createList();
+  const endpoint = lists + "/" + body.id + "/items";
+  const item = endpoint + "/" + body.items[0].id;
+  const bought = await request(app).patch(item).set(a.headers).send({ updatedAt: body.updatedAt, isPurchased: true }).expect(200);
+  const edited = await request(app).patch(item).set(a.headers).send({ updatedAt: bought.body.updatedAt, quantity: "2" }).expect(200);
+  expect(edited.body.items[0]).toMatchObject({ quantity: "2", isPurchased: true });
+  const added = await request(app).post(endpoint).set(a.headers).send({
+    updatedAt: edited.body.updatedAt, item: { ...sugar, name: "SUGAR" },
+  }).expect(200);
+  expect(added.body.items).toMatchObject([{ id: body.items[0].id, name: "Sugar", quantity: "3.25", isPurchased: false }]);
+  const deleted = await request(app).delete(item).set(a.headers).send({ updatedAt: added.body.updatedAt }).expect(200);
+  expect(deleted.body.items).toEqual([]);
+  let previous = body.updatedAt;
+  for (const result of [bought, edited, added, deleted]) {
+    expect(Date.parse(result.body.updatedAt)).toBeGreaterThan(Date.parse(previous));
+    previous = result.body.updatedAt;
+  }
+});
+
+it("adds recipes to saved quantities without intermediate rounding or losing the item ID", async () => {
+  const { body } = await createList();
+  const tiny = await post({ ...payload(), servings: 4, ingredients: [{ ...sugar, quantity: "0.0001" }] }).expect(201);
+  const endpoint = lists + "/" + body.id;
+  const atLimit = await createList([{ ...sugar, quantity: "99999999.9999" }]);
+  const recipes = [{ recipeId: tiny.body.id, servings: 1 }];
+  await request(app).post(lists + "/" + atLimit.body.id + "/recipes").set(a.headers)
+    .send({ updatedAt: atLimit.body.updatedAt, recipes }).expect(422);
+  expect((await readList(atLimit.body.id)).body).toEqual(atLimit.body);
+  const result = await request(app).post(endpoint + "/recipes").set(a.headers).send({
+    updatedAt: body.updatedAt, recipes,
+  }).expect(200);
+  expect(result.body.items).toEqual(body.items);
+  const max = await post({ ...payload(), ingredients: [{ ...sugar, quantity: "99999999.9999" }] }).expect(201);
+  await request(app).post(endpoint + "/recipes").set(a.headers).send({
+    updatedAt: result.body.updatedAt, recipes: [{ recipeId: max.body.id, servings: 8 }],
+  }).expect(422);
+  expect((await readList(body.id)).body).toEqual(result.body);
+});
+
+it("renames without changing items, rolls back failed replacement and accepts explicit clearing", async () => {
+  const { body } = await createList();
+  const replace = (input: object) => request(app).put(lists + "/" + body.id).set(a.headers).send(input);
+  const renamed = await replace({ name: "Other", updatedAt: body.updatedAt }).expect(200);
+  expect(renamed.body.items).toEqual(body.items);
+  const next = { name: "Next", updatedAt: renamed.body.updatedAt };
+  await replace({ ...next, items: [sugar, { ...sugar, quantity: "99999999" }] }).expect(422);
+  expect((await readList(body.id)).body).toEqual(renamed.body);
+  const replaced = await replace({ ...next, items: [{ ...sugar, isPurchased: true }] }).expect(200);
+  expect(replaced.body.items).toMatchObject([{ ...sugar, isPurchased: true }]);
+  const cleared = await replace({ ...next, updatedAt: replaced.body.updatedAt, items: [] }).expect(200);
+  expect(cleared.body.items).toEqual([]);
+});
+
+it("rejects foreign parents, cross-list item IDs and foreign recipe additions without changes", async () => {
+  const { body } = await createList();
+  const other = await createList([sugar], b);
+  const endpoint = lists + "/" + body.id;
+  const version = { updatedAt: body.updatedAt };
+  await request(app).get(endpoint).set(b.headers).expect(404);
+  await request(app).delete(endpoint).set(b.headers).send(version).expect(404);
+  await request(app).patch(endpoint + "/items/" + body.items[0].id).set(b.headers)
+    .send({ ...version, isPurchased: true }).expect(404);
+  for (const target of [other, await createList()]) {
+    await request(app).delete(endpoint + "/items/" + target.body.items[0].id).set(a.headers).send(version).expect(404);
+  }
+  const foreign = await post({ ...payload(), categoryId: b.categoryId }, b).expect(201);
+  await request(app).post(endpoint + "/recipes").set(a.headers)
+    .send({ ...version, recipes: [{ recipeId: foreign.body.id, servings: 2 }] }).expect(404);
+  expect((await readList(body.id)).body).toEqual(body);
+});
+
+it("checks authentication, Origin, CSRF, strict list and item bodies and measurement pairs", async () => {
+  await request(app).get(lists).expect(401);
+  await request(app).post(lists).set(a.headers).unset("Origin").send({ name: "X" }).expect(403);
+  await request(app).post(lists).set(a.headers).unset("X-CSRF-Token").send({ name: "X" }).expect(403);
+  for (const data of [{ name: " " }, { name: "a".repeat(121) }, { name: "x", userId: 1 },
+    { name: "x", items: [{ ...sugar, unit: "AsNeeded" }] }, { name: "x", recipes: [] }]) {
+    await request(app).post(lists).set(a.headers).send(data).expect(400);
+  }
+  const { body } = await createList();
+  const endpoint = lists + "/" + body.id;
+  await request(app).put(endpoint).set(a.headers).send({ name: "X" }).expect(400);
+  for (const patch of [{}, { quantity: null }, { quantity: "0" }, { quantity: "1.23456" }, { isPurchased: "true" },
+    { unit: "Cup" }, { updatedAt: "bad" }]) {
+    await request(app).patch(endpoint + "/items/" + body.items[0].id).set(a.headers)
+      .send({ updatedAt: body.updatedAt, ...patch }).expect(400);
+  }
+  expect((await readList(body.id)).body).toEqual(body);
+});
+
+it("allows one concurrent writer and rejects stale deletion even with a future parent timestamp", async () => {
+  const { body } = await createList();
+  const endpoint = lists + "/" + body.id;
+  const updatedAt = "2090-01-01T00:00:00.000Z";
+  await db.shoppingList.update({ where: { id: body.id }, data: { updatedAt } });
+  const responses = await Promise.all(["1", "2"].map(quantity =>
+    request(app).patch(endpoint + "/items/" + body.items[0].id).set(a.headers).send({ updatedAt, quantity })));
+  expect(responses.map(r => r.status).sort()).toEqual([200, 409]);
+  const winner = responses.find(r => r.status === 200)!.body;
+  expect(winner.updatedAt).toBe("2090-01-01T00:00:00.001Z");
+  await request(app).delete(endpoint).set(a.headers).send({ updatedAt }).expect(409);
+  expect((await readList(body.id)).body).toEqual(winner);
+});

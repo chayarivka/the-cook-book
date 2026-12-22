@@ -487,3 +487,50 @@ The frontend retains its own display policy. The preview sums reduced
 BigInt ratios before rounding half up once to four places. Return plain
 decimal strings without trailing fractional zeros. Reject the entire preview
 with 422 if an exact total exceeds 99999999.9999 or rounds to zero.
+
+## Saved shopping lists (T26)
+
+All paths below are relative to /api/shopping-lists. Authenticate every
+request and check Origin and CSRF for writes. Use strict JSON bodies,
+including for DELETE, and omit query parameters. List names and ingredient
+names use the existing whitespace cleanup and 1–120 code point limit.
+List names can repeat. A snapshot item contains name, unit, quantity
+(decimal string or null following the recipe measurement rules) and optional
+boolean isPurchased (default false). Never submit database IDs as item fields.
+
+| Request | Body and result |
+| --- | --- |
+| GET / | Owned summaries (id, name, createdAt, updatedAt), newest updatedAt then highest ID first |
+| GET /:id | Summary plus items in ascending item ID order, including item IDs and purchase flags |
+| POST / | Required name, optional T25 recipes and/or items. Empty lists allowed. Returns 201 with detail |
+| PUT /:id | Required updatedAt and name. Omit items to preserve all lines. Supplying items replaces all lines with new IDs, including clearing with [] |
+| DELETE /:id | updatedAt only. Returns 204 and cascades to this list's items |
+| POST /:id/recipes | updatedAt and T25 recipes (1–50 unique selections) |
+| POST /:id/items | updatedAt and one item with name, unit and quantity, initially unpurchased |
+| PATCH /:id/items/:itemId | updatedAt and at least one of quantity or isPurchased. Quantity must match the stored unit |
+| DELETE /:id/items/:itemId | updatedAt only. Removes one owned item |
+
+POST / and PUT accept up to 5,000 submitted manual lines and 4 MiB JSON.
+Other writes accept 8 KiB. Successful edits and additions return 200 with
+the entire updated detail. Use its updatedAt verbatim (UTC ISO timestamp
+with milliseconds) on the next mutation. Invalid input returns 400.
+Unknown or foreign resources return 404, including items outside the named
+list. A version conflict returns 409. Reload before deciding on another
+change. Never blindly replay an addition.
+
+Each write runs inside one REPEATABLE READ transaction. For existing lists,
+a conditional UPDATE on parent ID, owner and supplied version locks the
+parent before any child change. Set updatedAt to the later of the current
+time and the previous version plus one millisecond. A stale version or
+serialization conflict aborts the transaction. Invalid items, unavailable
+recipes and quantity failures roll back the whole write, including the version.
+
+Snapshots store names and measurements without recipe or ingredient links.
+Recipe edits and deletion cannot change them. Combine existing lines first,
+then recipe totals in T25 order, then manual entries. Use PostgreSQL
+normalized_key on names and match only equal units. Preserve first spelling
+and existing IDs on additions. A merged line becomes unpurchased, including
+a repeated special unit. Ordinary quantity edits preserve the flag unless
+explicitly changed. Aggregate exact T25 ratios with stored decimals before
+one final rounding and the same 422 range checks. Later mutations start
+from the stored Decimal(12,4) snapshot. No fractional remainder is persisted.
