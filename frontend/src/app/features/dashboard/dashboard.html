@@ -1,0 +1,45 @@
+@if (current()) {
+  <header class="flex flex-wrap items-center justify-between gap-4">
+    <h1>שלום, <bdi>{{ auth.user()?.fullName }}</bdi></h1>
+    <a matButton="filled" routerLink="/app/recipes/new">הוספת מתכון</a>
+  </header>
+  <nav class="flex flex-wrap gap-x-6" aria-label="קיצורי דרך">
+    <a class="action-link" routerLink="/app/recipes">המתכונים שלי</a>
+    <a class="action-link" routerLink="/app/favorites">המועדפים שלי</a>
+    <a class="action-link" routerLink="/app/categories">הקטגוריות שלי</a>
+    <a class="action-link" routerLink="/app/profile">הפרופיל שלי</a>
+  </nav>
+  @if (data(); as overview) {
+    <dl class="grid sm:grid-cols-3 gap-3">
+      <div><dt>מתכונים</dt><dd>{{ overview.recipeCount }}</dd></div>
+      <div aria-live="polite" aria-atomic="true"><dt>מועדפים</dt><dd>{{ overview.favoriteCount }}</dd></div>
+      <div><dt>רשימות קניות שמורות</dt><dd>{{ overview.shoppingListCount }}</dd></div>
+    </dl>
+    <section class="categories flex flex-wrap items-center gap-3">
+      <h2>קטגוריות</h2>
+      <ul class="flex flex-wrap gap-2" role="list">
+        @for (category of overview.categories; track category.id) {
+          <li><bdi>{{ category.name }}</bdi></li>
+        }
+      </ul>
+    </section>
+    <h2>מתכונים שנוספו לאחרונה</h2>
+    @if (overview.recentRecipes.length) {
+      <ul role="list" class="recipes grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
+        @for (item of overview.recentRecipes; track item.id) {
+          <li><app-recipe-card [recipe]="item" (favoriteChange)="favoriteChanged(item.id, $event)" /></li>
+        }
+      </ul>
+    } @else {
+      <app-ui-state kind="empty">ספר המתכונים עדיין ריק.
+        <a class="action-link" routerLink="/app/recipes/new">הוספת המתכון הראשון</a>
+      </app-ui-state>
+    }
+  } @else if (failed()) {
+    <app-ui-state kind="error">לא ניתן לטעון את הנתונים.
+      <button matButton="filled" (click)="reload()">ניסיון נוסף</button>
+    </app-ui-state>
+  } @else {
+    <app-ui-state kind="loading">טוענים את ספר המתכונים…</app-ui-state>
+  }
+}

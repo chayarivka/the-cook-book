@@ -5,7 +5,7 @@ import { resourceId } from "../validators/resourceId.js";
 
 type Service = ReturnType<typeof recipeService>;
 
-function summary<T extends { imagePath: string | null }>({ imagePath, ...fields }: T) {
+export function summary<T extends { imagePath: string | null }>({ imagePath, ...fields }: T) {
   return { ...fields, hasImage: imagePath !== null };
 }
 

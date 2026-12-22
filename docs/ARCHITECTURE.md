@@ -428,3 +428,21 @@ special units and step reordering, then edit, preserve, replace and remove
 the photo. Check mobile and desktop RTL layout, keyboard use and recovery.
 Check catalog visibility after creation, private photos, account isolation
 and the approved T20–T22 flows. Obtain owner approval before continuing.
+
+## Personal dashboard (T23)
+
+The guarded, lazy-loaded /app page reads GET /api/dashboard once per entry
+after pending favorite writes in the current session settle. The API uses
+the authenticated user ID for every query in one PostgreSQL REPEATABLE READ
+transaction. It groups recipes by favorite status for `recipeCount` and
+`favoriteCount`, counts saved lists for `shoppingListCount`, and reuses the
+category list and recipe summary queries for `categories` and `recentRecipes`.
+The database returns at most six recipes, newest creation first with descending
+ID as the tie-breaker. The shared serializer exposes hasImage without storage
+paths. The shopping-list total is informational.
+
+RecipeCard uses the same scoped CatalogPhotos provider and private photo
+lifecycle as the catalog. Confirmed favorite transitions update the visible
+card and total locally. A missing recipe triggers a new snapshot to reconcile
+both totals and fill the vacant slot. Navigation or session loss cancels the
+read and releases cards. Error recovery retries the read without replaying writes.

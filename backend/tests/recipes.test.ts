@@ -33,6 +33,7 @@ afterEach(() => { vi.restoreAllMocks(); });
 afterAll(async () => {
   const where = { userId: { in: owners } };
   await db.recipe.deleteMany({ where });
+  await db.shoppingList.deleteMany({ where });
   await db.ingredient.deleteMany({ where });
   await db.category.deleteMany({ where });
   await db.user.deleteMany({ where: { id: where.userId } });
@@ -376,4 +377,37 @@ it("accepts only a boolean favorite body and a valid ID", async () => {
 
 it.each(["false", "1", "TRUE", "", "true&favoritesOnly=true"])("rejects favoritesOnly=%s", async value => {
   await request(app).get(url + "?favoritesOnly=" + value).set(a.headers).expect(400);
+});
+
+const dashboard = "/api/dashboard";
+it("requires authentication for dashboard statistics", async () => {
+  await request(app).get(dashboard).expect(401);
+});
+
+it("returns a private empty dashboard with the default category", async () => {
+  const owner = await account();
+  const { body } = await request(app).get(dashboard).set(owner.headers).expect("Cache-Control", "no-store").expect(200);
+  expect(body).toEqual({
+    recipeCount: 0, favoriteCount: 0, shoppingListCount: 0, recentRecipes: [],
+    categories: [{ id: owner.categoryId, name: "ללא קטגוריה", isDefault: true }],
+  });
+});
+
+it("counts only owned records and returns six newest safe summaries with stable ties", async () => {
+  const owner = await account();
+  const { userId, categoryId } = owner;
+  await db.shoppingList.createMany({ data: [userId, b.userId].map(userId => ({ userId, name: "list" })) });
+  const ids: number[] = [];
+  for (let i = 0; i < 7; i++) {
+    const { body } = await post({ ...payload(), categoryId }, owner).expect(201);
+    ids.push(body.id);
+  }
+  await db.recipe.updateMany({ where: { userId }, data: { createdAt: new Date(0) } });
+  await db.recipe.updateMany({ where: { id: { in: [ids[0], ids[6]] } }, data: { isFavorite: true } });
+  await post({ ...payload(), categoryId: b.categoryId }, b).expect(201);
+  const { body } = await request(app).get(dashboard).set(owner.headers).expect(200);
+  expect(body).toMatchObject({ recipeCount: 7, favoriteCount: 2, shoppingListCount: 1, categories: [{ id: categoryId }] });
+  const all = await request(app).get(url).set(owner.headers).expect(200);
+  expect(body.recentRecipes).toEqual(all.body.slice(0, 6));
+  expect(body.recentRecipes.map((r: { id: number }) => r.id)).toEqual(ids.reverse().slice(0, 6));
 });

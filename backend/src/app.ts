@@ -1,3 +1,4 @@
+import { dashboardController } from "./controllers/dashboard.js";
 import type { ImageStorageService } from "./services/imageStorage.js";
 import { recipeRoutes } from "./routes/recipes.js";
 import { ingredientRoutes } from "./routes/ingredients.js";
@@ -7,7 +8,7 @@ import { userRoutes } from "./routes/users.js";
 import { ResourceNotFound } from "./repositories/ownership.js";
 import cors from "cors";
 import type { AuthConfig } from "./config/auth.js";
-import { requireOrigin } from "./middlewares/auth.js";
+import { authenticate, requireOrigin } from "./middlewares/auth.js";
 import express from "express";
 import { errorHandler } from "./middlewares/errorHandler.js";
 import type { PrismaClient } from "./generated/prisma/client.js";
@@ -37,6 +38,7 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
   app.use("/api/users", userRoutes(db, cost, config, service));
   app.use("/api/categories", categoryRoutes(db, config, service));
   app.use("/api/ingredients", ingredientRoutes(db, config, service));
+  app.get("/api/dashboard", authenticate(service, config), dashboardController(db));
   app.use("/api/recipes", recipeRoutes(db, config, service, storage));
 
   app.use((_req, _res, next) => {

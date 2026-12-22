@@ -1,3 +1,4 @@
+import { emptyDashboard } from './features/dashboard/dashboard.fixture';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -109,6 +110,7 @@ it('reports failed logout, prevents double submission and redirects only after c
   http.expectOne('/api/auth/me').flush(user, { headers });
   await fixture.whenStable();
   await visit('/app');
+  http.expectOne('/api/dashboard').flush(emptyDashboard);
   const logout = root.querySelector<HTMLButtonElement>('header nav button')!;
   logout.click();
   logout.click();
@@ -166,6 +168,7 @@ it('returns focus to the menu toggle when the current page is selected', async (
   await vi.waitFor(() => expect(auth.user()).toEqual(user));
   await fixture.whenStable();
   await visit('/app');
+  http.expectOne('/api/dashboard').flush(emptyDashboard);
   const toggle = root.querySelector<HTMLButtonElement>('[aria-controls]')!;
   toggle.click();
   fixture.detectChanges();
