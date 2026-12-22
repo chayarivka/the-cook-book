@@ -17,6 +17,10 @@ export const routes: Routes = [
   },
   { path: 'app/recipes/new', loadComponent: recipe, canActivate: [authGuard], canDeactivate: [leaveEditor] },
   { path: 'app/recipes/:id/edit', loadComponent: recipe, canActivate: [authGuard], canDeactivate: [leaveEditor] },
+  {
+    path: 'app/recipes/:id', canActivate: [authGuard],
+    loadComponent: () => import('./features/recipes/recipe-details').then(m => m.RecipeDetails),
+  },
   { path: 'register', loadComponent: form, data: { registration: true } },
   { path: 'login', loadComponent: form },
   {

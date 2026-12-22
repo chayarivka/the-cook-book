@@ -1,0 +1,79 @@
+@if (current()) {
+  <div class="spread">
+    <div class="tools flex flex-wrap items-center justify-between gap-2">
+      <a #back class="action-link" routerLink="/app/recipes"><span aria-hidden="true">→</span> למתכונים שלי</a>
+      @if (recipe(); as item) {
+        <div class="flex flex-wrap items-center gap-4">
+          @if (!disabled()) {
+            <a matButton="filled" [routerLink]="['/app/recipes', item.id, 'edit']">{{ labels.edit }}</a>
+          }
+          <button type="button" class="remove" [disabled]="disabled()" (click)="confirm()">מחיקה</button>
+        </div>
+      }
+    </div>
+    @switch (state()) {
+      @case ('loading') { <app-ui-state kind="loading">טוענים את המתכון…</app-ui-state> }
+      @case ('missing') { <app-ui-state kind="empty">{{ labels.unavailable }}</app-ui-state> }
+      @case ('deleting') { <app-ui-state kind="loading">מוחקים את המתכון…</app-ui-state> }
+      @case ('deleted') { <app-ui-state kind="success">המתכון נמחק בהצלחה.</app-ui-state> }
+      @case ('failed') {
+        <app-ui-state kind="error">לא ניתן לטעון את המתכון.
+          <button matButton="filled" (click)="back.focus(); retry()">ניסיון נוסף</button>
+        </app-ui-state>
+      }
+      @case ('uncertain') {
+        <app-ui-state kind="error">לא ניתן לאשר שהמתכון נמחק. יש לבדוק את מצב המתכון לפני פעולה נוספת.
+          <button matButton="filled" (click)="back.focus(); retry()">בדיקת מצב המתכון</button>
+        </app-ui-state>
+      }
+    }
+    @if (recipe(); as item) {
+      <article>
+        <div class="cover">
+          @if (photo.remote(); as url) {
+            <img [src]="url" [alt]="item.name" decoding="async" (error)="photo.invalid()">
+          } @else if (photo.failed()) {
+            <span>{{ labels.photoUnavailable }}</span>
+            <button matButton="filled" (click)="back.focus(); photo.refresh()">{{ labels.retryPhoto }}</button>
+          } @else if (photo.loading()) {
+            <app-ui-state kind="loading">טוענים את התמונה…</app-ui-state>
+          } @else {
+            <span class="mark" aria-hidden="true"></span>
+            <span class="motto">לכל מתכון יש סיפור</span>
+          }
+        </div>
+        <header>
+          <bdi class="category">{{ item.category.name }}</bdi>
+          <h1><bdi>{{ item.name }}</bdi></h1>
+          <p dir="auto">{{ item.description }}</p>
+          <app-recipe-facts [recipe]="item" />
+        </header>
+        <div class="columns">
+          <section class="paper">
+            <h2>מצרכים</h2>
+            <ul role="list">
+              @for (line of item.ingredients; track $index) {
+                <li>
+                  @if (line.quantity !== null) {
+                    <strong><bdi dir="ltr">{{ line.quantity }}</bdi> {{ units[line.unit] }}</strong>&ngsp;
+                    <bdi>{{ line.name }}</bdi>
+                  } @else {
+                    <bdi>{{ line.name }}</bdi>&ngsp;<strong>{{ units[line.unit] }}</strong>
+                  }
+                </li>
+              }
+            </ul>
+          </section>
+          <section>
+            <h2>אופן ההכנה</h2>
+            <ol>
+              @for (step of item.steps; track $index) {
+                <li><p dir="auto">{{ step.instruction }}</p></li>
+              }
+            </ol>
+          </section>
+        </div>
+      </article>
+    }
+  </div>
+}

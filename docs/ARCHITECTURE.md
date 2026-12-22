@@ -351,6 +351,21 @@ IntersectionObserver all photo cards are eligible under the same limit.
 There are no thumbnails or persistent client caches. Session changes and
 destruction cancel work and release references.
 
+## Recipe details (T20)
+
+Catalog titles open the guarded lazy route `/app/recipes/:id`. Direct edit
+links and the editor's draft guard remain available. Each visit reads the
+owned detail from the server, including its ordered lines and instructions.
+The page uses the shared stored-photo loader only when `hasImage` is true.
+Route and session changes cancel pending work and dismiss confirmation.
+
+The category and recipe flows share an RTL confirmation dialog. A recipe
+DELETE requires explicit consent for the current recipe and session. Only
+204 clears the page as a confirmed deletion and returns to a fresh catalog
+with transient success feedback. Missing and foreign recipes share one
+unavailable state. An uncertain result requires a GET before another
+confirmation. The client never deletes the associated photo separately.
+
 ### Consolidated local Windows review after T22
 
 After T22, pause for practical approval. Keep per-ticket automated and browser

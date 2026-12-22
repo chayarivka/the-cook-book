@@ -37,8 +37,9 @@ it('escapes names, localizes metadata and labels the edit link without an image 
   render({...row,hasImage:false});
   for (const text of ['<img>','דקה אחת','מנה אחת','קל','חלבי']) expect(root.textContent).toContain(text);
   expect(root.querySelector('img')).toBeNull();
-  expect(root.querySelector('a')?.getAttribute('aria-label')).toContain(row.name);
-  expect(root.querySelector('a')?.getAttribute('href')).toBe('/app/recipes/7/edit');
+  expect(root.querySelector('h2 a')?.getAttribute('href')).toBe('/app/recipes/7');
+  expect(root.querySelector('a.action-link')?.getAttribute('aria-label')).toContain(row.name);
+  expect(root.querySelector('a.action-link')?.getAttribute('href')).toBe('/app/recipes/7/edit');
 });
 it('observes eligible cards and cancels offscreen work', () => {
   let change!: (entries: object[]) => void;

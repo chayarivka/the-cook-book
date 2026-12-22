@@ -8,6 +8,7 @@
       <a matButton="filled" routerLink="/app/recipes/new">הוספת מתכון</a>
     }
   </div>
+  @if (deleted) { <app-ui-state kind="success">המתכון נמחק בהצלחה.</app-ui-state> }
   @if (created) { <app-ui-state kind="success">המתכון נשמר בהצלחה.</app-ui-state> }
   @if (state() === 'loading') {
     <app-ui-state kind="loading">טוענים את המתכונים…</app-ui-state>

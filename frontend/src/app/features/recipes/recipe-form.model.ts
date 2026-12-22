@@ -1,10 +1,8 @@
 import { AbstractControl, FormArray, FormControl, FormGroup, ValidatorFn } from '@angular/forms';
 import { clean, displayNameError } from '../../shared/display-name';
 import { Detail, difficulties, foods, Line, RecipeInput, units } from './recipes.service';
+import { positive } from './positive';
 
-export function positive(value: string) {
-  return /^[1-9]\d{0,9}$/.test(value) && Number(value) <= 2147483647;
-}
 const integer: ValidatorFn = c => positive(String(c.value)) ? null : { message: 'יש להזין מספר שלם חיובי עד 2147483647.' };
 const text = (value: string) => value.replace(/\r\n?/g, '\n').trim();
 function multiline(max: number): ValidatorFn {

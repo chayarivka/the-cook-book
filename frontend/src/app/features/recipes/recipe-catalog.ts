@@ -23,7 +23,10 @@ export class RecipeCatalog {
   readonly current = computed(() => !!this.session && this.session === this.auth.csrf);
   readonly recipes = signal<RecipeSummary[]>([]);
   readonly state = signal<'loading' | 'error' | 'ready'>('loading');
-  readonly created = (inject(Router).currentNavigation()?.extras.info as { createdRecipeId?: number } | undefined)?.createdRecipeId;
+  private readonly info = inject(Router).currentNavigation()?.extras.info as
+    { createdRecipeId?: number; deleted?: boolean } | undefined;
+  readonly created = this.info?.createdRecipeId;
+  readonly deleted = this.info?.deleted;
   readonly missing = computed(() => !!this.created && !this.recipes().some(row => row.id === this.created));
 
   constructor() {

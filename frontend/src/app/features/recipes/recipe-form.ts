@@ -13,8 +13,9 @@ import { UiState } from '../../shared/ui-state/ui-state';
 import { CategoriesService, Category } from '../categories/categories.service';
 import { IngredientName } from './ingredient-name';
 import { RecipeImage } from './recipe-image';
-import { editor, fieldErrors, ingredient, maxRows, payload, positive, step, syncUnit } from './recipe-form.model';
-import { Detail, difficulties, foods, RecipesService, units } from './recipes.service';
+import { editor, fieldErrors, ingredient, maxRows, payload, step, syncUnit } from './recipe-form.model';
+import { positive } from './positive';
+import { Detail, difficulties, foods, recipeLabels, RecipesService, units } from './recipes.service';
 
 @Component({
   imports: [MatButton, MatDialogClose, MatDialogTitle],
@@ -90,7 +91,7 @@ export class RecipeForm {
       this.clear();
       const key = params.get('id');
       this.invalidId = key !== null && !positive(key);
-      if (this.invalidId) return this.error.set('המתכון אינו זמין.');
+      if (this.invalidId) return this.error.set(recipeLabels.unavailable);
       this.id.set(key ? Number(key) : null);
       this.load();
     });
@@ -168,7 +169,7 @@ export class RecipeForm {
         error: e => {
           if (!this.current()) return;
           this.loading.set(false);
-          this.error.set(e.status === 404 ? 'המתכון אינו זמין.' : 'לא ניתן לטעון את פרטי המתכון. נסו שוב.');
+          this.error.set(e.status === 404 ? recipeLabels.unavailable : 'לא ניתן לטעון את פרטי המתכון. נסו שוב.');
         },
       });
   }

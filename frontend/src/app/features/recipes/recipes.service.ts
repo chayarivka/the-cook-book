@@ -3,6 +3,12 @@ import { inject, Injectable } from '@angular/core';
 import { API_BASE_URL } from '../../core/api-base-url';
 import type { Category } from '../categories/categories.service';
 
+export const recipeLabels = {
+  unavailable: 'המתכון אינו זמין.',
+  photoUnavailable: 'התמונה אינה זמינה',
+  retryPhoto: 'טעינת התמונה מחדש',
+  edit: 'עריכת המתכון',
+};
 export const difficulties = { Easy: 'קל', Medium: 'בינוני', Hard: 'קשה' };
 export const foods = { Dairy: 'חלבי', Meat: 'בשרי', Pareve: 'פרווה' };
 export const units = {
@@ -33,6 +39,7 @@ export class RecipesService {
   suggestions(q: string) { return this.http.get<Suggestion[]>(this.api + '/ingredients', { params: { q } }); }
   list() { return this.http.get<RecipeSummary[]>(this.base); }
   get(id: number) { return this.http.get<Detail>(this.base + '/' + id); }
+  remove(id: number) { return this.http.delete<void>(this.base + '/' + id, { observe: 'response' }); }
   save(id: number | null, body: RecipeInput) {
     return id === null ? this.http.post<Detail>(this.base, body) : this.http.put<Detail>(this.base + '/' + id, body);
   }

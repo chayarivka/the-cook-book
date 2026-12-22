@@ -236,7 +236,7 @@ it('redirects a confirmed creation once and marks the returned ID even with dupl
   expect(TestBed.inject(Router).url).toBe('/app/recipes');
   http.expectOne(api).flush([{...detail,id:6}, detail]);
   harness.detectChanges();
-  expect(harness.routeNativeElement?.querySelector('.recent a')?.getAttribute('href')).toBe(edit);
+  expect(harness.routeNativeElement?.querySelector('.recent a.action-link')?.getAttribute('href')).toBe(edit);
   expect(harness.routeNativeElement?.querySelector('[data-kind=success]')).toBeTruthy();
   expect(history.state?.createdRecipeId).toBeUndefined();
 });
