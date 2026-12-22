@@ -13,7 +13,7 @@ const url = '/api/recipes/5';
 const item: Detail = {
   id: 5, createdAt: '2026-01-01', updatedAt: '2026-01-01', name: '<img>', category: { id: 1, name: 'מאפים' },
   description: 'לחם ביתי', servings: 1, preparationTime: 20, difficulty: 'Easy', foodType: 'Pareve',
-  hasImage: false, steps: [{ instruction: 'ללוש' }, { instruction: 'לאפות' }],
+  isFavorite: false, hasImage: false, steps: [{ instruction: 'ללוש' }, { instruction: 'לאפות' }],
   ingredients: [{ name: 'קמח', quantity: '2.125', unit: 'Cup' }, { name: 'מלח', quantity: null, unit: 'ToTaste' },
     { name: 'מים', quantity: null, unit: 'AsNeeded' }],
 };
@@ -190,4 +190,59 @@ it('requires a read even for a successful HTTP status other than 204', async () 
   http.expectOne({ method: 'GET', url }).flush({}, { status: 404, statusText: 'Missing' });
   expect(page.recipe()).toBeNull();
   expect(page.state()).toBe('missing');
+});
+
+it('reconciles a lost favorite response and a failed read without replaying the write', async () => {
+  await open();
+  const heart = root().querySelector<HTMLButtonElement>('app-favorite-button button')!;
+  heart.click();
+  http.expectOne({ method: 'PATCH', url: url + '/favorite' }).error(new ProgressEvent('error'));
+  await vi.waitFor(() => {
+    harness.detectChanges();
+    expect(heart.textContent).toContain('בדיקת מצב');
+  });
+  expect(page.recipe()?.isFavorite).toBe(false);
+  heart.click();
+  http.expectOne({ method: 'GET', url }).flush({}, { status: 503, statusText: 'Unavailable' });
+  await vi.waitFor(() => {
+    harness.detectChanges();
+    expect(heart.getAttribute('aria-busy')).toBe('false');
+  });
+  heart.click();
+  http.expectOne({ method: 'GET', url }).flush({ ...item, isFavorite: true });
+  await vi.waitFor(() => expect(page.recipe()?.isFavorite).toBe(true));
+  harness.detectChanges();
+  expect(heart.getAttribute('aria-pressed')).toBe('true');
+  expect(root().querySelector('[role=alert]')).toBeNull();
+});
+
+it.each([{ id: 8, isFavorite: true }, { id: 5, isFavorite: false }])('rejects an inconsistent confirmation %j', async body => {
+  await open();
+  root().querySelector<HTMLButtonElement>('app-favorite-button button')!.click();
+  http.expectOne(url + '/favorite').flush(body);
+  await vi.waitFor(() => {
+    harness.detectChanges();
+    expect(root().querySelector('[role=alert]')).toBeTruthy();
+  });
+  expect(page.recipe()?.isFavorite).toBe(false);
+});
+
+it('discards a previous favorite response when the active recipe changes', async () => {
+  await open();
+  root().querySelector<HTMLButtonElement>('app-favorite-button button')!.click();
+  const patch = http.expectOne(url + '/favorite');
+  await harness.navigateByUrl(path + '1', RecipeDetails);
+  http.expectOne(url + '1').flush({ ...item, id: 51 });
+  harness.detectChanges();
+  patch.flush({ id: 5, isFavorite: true });
+  await harness.fixture.whenStable();
+  expect(page.recipe()).toEqual({ ...item, id: 51 });
+});
+
+it('clears a missing recipe after a favorite request', async () => {
+  await open();
+  root().querySelector<HTMLButtonElement>('app-favorite-button button')!.click();
+  http.expectOne(url + '/favorite').flush({}, { status: 404, statusText: 'Missing' });
+  await vi.waitFor(() => expect(page.state()).toBe('missing'));
+  expect(page.recipe()).toBeNull();
 });

@@ -8,7 +8,7 @@ import { CatalogPhotos } from './recipe-photo';
 import { RecipeSummary } from './recipes.service';
 
 const row: RecipeSummary = {id:7,createdAt:'2026-01-01',updatedAt:'2026-01-02',category:{id:1,name:'ארוחות'},
-  name:'<img>',description:'קיץ',foodType:'Dairy',difficulty:'Easy',servings:1,preparationTime:1,hasImage:true};
+  name:'<img>',description:'קיץ',foodType:'Dairy',difficulty:'Easy',servings:1,preparationTime:1,isFavorite: false, hasImage:true};
 const url = '/api/recipes/7/image';
 let fixture: ComponentFixture<RecipeCard>;
 let http: HttpTestingController;

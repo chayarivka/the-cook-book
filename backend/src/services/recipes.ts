@@ -58,6 +58,8 @@ export function recipeService(db: PrismaClient | undefined, storage?: ImageStora
 
   return {
     save,
+    setFavorite: (session: Session, id: number, value: boolean) =>
+      mutate(recipes.setFavorite(client(), session, id, value)),
     async list(session: Session, query: RecipeQuery) {
       const rows = await snapshot(tx => recipes.list(tx, session, query));
       // Stable sort preserves the recent/ID tie-breaker independently of database locale.

@@ -63,7 +63,7 @@ it("lists owned summaries, returns exact detail fields and reuses canonical ingr
   const { body } = await post().expect(201).expect("Cache-Control", "no-store");
   const { ingredients, steps, ...summary } = body;
   const { categoryId, ingredients: lines, steps: instructions, ...metadata } = payload();
-  expect(summary).toEqual({ ...metadata, hasImage: false, category: { id: categoryId, name: "ללא קטגוריה" },
+  expect(summary).toEqual({ ...metadata, isFavorite: false, hasImage: false, category: { id: categoryId, name: "ללא קטגוריה" },
     id: expect.any(Number), createdAt: expect.any(String), updatedAt: expect.any(String) });
   expect(steps).toEqual(instructions.map((s, i) => ({ ...s, stepNumber: i + 1 })));
   expect(ingredients).toEqual([
@@ -153,7 +153,7 @@ it("replaces and renumbers children, preserving private state and exact decimals
   expect(body.ingredients).toEqual([{ ...input.ingredients[0], ingredientId: expect.any(Number), sortOrder: 1 }]);
   expect(body).not.toHaveProperty("imagePath");
   expect(body.hasImage).toBe(true);
-  expect(body).not.toHaveProperty("isFavorite");
+  expect(body.isFavorite).toBe(true);
   expect(await db.recipe.findUnique({ where })).toMatchObject(data);
   await get(old.id).expect(200, body);
 });
@@ -314,4 +314,66 @@ it("combines inclusive time, category, food type and Hebrew search with determin
     expect(body.map((r: { id: number }) => r.id)).toEqual(expected);
   }
   await request(app).get(url).set(owner.headers).query({ ...filters, maxPreparationTime: 24 }).expect(200, []);
+});
+
+const favoritePath = (id: number) => path(id) + "/favorite";
+
+it("sets explicit favorite state, preserves content and composes favorites with every list filter", async () => {
+  const owner = await account();
+  const save = async (name: string, time: number) => (await post({
+    ...payload(name), categoryId: owner.categoryId, preparationTime: time,
+  }, owner).expect(201)).body;
+  const first = await save("לחם", 45);
+  const second = await save("לחמנייה", 15);
+  await save("חלה", 20);
+  const set = (id: number, isFavorite: boolean) => request(app).patch(favoritePath(id)).set(owner.headers)
+    .send({ isFavorite }).expect(200, { id, isFavorite });
+  await set(first.id, true);
+  await set(first.id, true);
+  await set(second.id, true);
+  const read = await request(app).get(path(first.id)).set(owner.headers).expect(200);
+  expect(read.body).toEqual({ ...first, updatedAt: expect.any(String), isFavorite: true });
+  const query = { favoritesOnly: "true", q: "מלח", categoryId: owner.categoryId, foodType: "Pareve",
+    maxPreparationTime: 45, sort: "time" };
+  const list = (params = query) => request(app).get(url).set(owner.headers).query(params).expect(200);
+  expect((await list()).body.map((row: { id: number }) => row.id)).toEqual([second.id, first.id]);
+  expect((await list({ ...query, maxPreparationTime: 14 })).body).toEqual([]);
+  expect((await list({ ...query, foodType: "Dairy" })).body).toEqual([]);
+  await set(first.id, false);
+  const remaining = (await list()).body;
+  expect(remaining).toHaveLength(1);
+  expect(remaining[0]).toMatchObject({ id: second.id, isFavorite: true });
+  expect((await request(app).get(url).set(owner.headers)).body).toHaveLength(3);
+});
+
+it("protects favorite writes and returns indistinguishable missing and foreign responses", async () => {
+  const { body } = await post().expect(201);
+  const route = favoritePath(body.id);
+  const input = { isFavorite: true };
+  await request(app).patch(route).set("Origin", origin).send(input).expect(401);
+  await request(app).patch(route).set(a.headers).unset("X-CSRF-Token").send(input).expect(403);
+  await request(app).patch(route).set(a.headers).unset("Origin").send(input).expect(403);
+  await request(app).patch(route).set(a.headers).set("Origin", "https://invalid.example").send(input).expect(403);
+  const missing = await request(app).patch(favoritePath(2147483647)).set(b.headers).send(input).expect(404);
+  await request(app).patch(route).set(b.headers).send(input).expect(404, missing.body);
+  expect((await get(body.id)).body.isFavorite).toBe(false);
+  await request(app).patch(route).set(a.headers).send(input).expect(200);
+  await request(app).get(url).set(b.headers).query({ favoritesOnly: "true" }).expect(200, []);
+});
+
+it("accepts only a boolean favorite body and a valid ID", async () => {
+  const { body } = await post().expect(201);
+  const patch = () => request(app).patch(favoritePath(body.id)).set(a.headers);
+  for (const value of [{}, { isFavorite: 1 }, { isFavorite: "true" }, { isFavorite: null },
+    { isFavorite: true, userId: a.userId }, { isFavorite: true, name: "x" }, [true]]) {
+    await patch().send(value).expect(400);
+  }
+  await patch().type("text").send("true").expect(415);
+  await patch().type("json").send("{").expect(400);
+  await request(app).patch(favoritePath(0)).set(a.headers).send({ isFavorite: true }).expect(400);
+  expect((await get(body.id)).body.isFavorite).toBe(false);
+});
+
+it.each(["false", "1", "TRUE", "", "true&favoritesOnly=true"])("rejects favoritesOnly=%s", async value => {
+  await request(app).get(url + "?favoritesOnly=" + value).set(a.headers).expect(400);
 });

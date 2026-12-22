@@ -19,7 +19,10 @@
       <bdi>{{ item.name }}</bdi></a></h2>
     <p dir="auto">{{ item.description }}</p>
     <app-recipe-facts [recipe]="item" />
-    <a #edit class="action-link" [routerLink]="['/app/recipes', item.id, 'edit']"
-      [attr.aria-label]="labels.edit + ' ' + item.name">{{ labels.edit }}</a>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <app-favorite-button [recipe]="item" [disabled]="sorting()" (changed)="favoriteChange.emit($event)" />
+      <a #edit class="action-link" [routerLink]="['/app/recipes', item.id, 'edit']"
+        [attr.aria-label]="labels.edit + ' ' + item.name">{{ labels.edit }}</a>
+    </div>
   </div>
 </article>

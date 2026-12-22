@@ -11,7 +11,7 @@ import { recipeService } from "../services/recipes.js";
 export function recipeRoutes(db: PrismaClient | undefined, config: AuthConfig, auth: AuthService, storage?: ImageStorageService) {
   const router = Router();
   const body = json({ limit: "2mb" });
-  const { list, get, save, remove, identify } = recipeController(recipeService(db, storage));
+  const { list, get, save, favorite, requireJson, remove, identify } = recipeController(recipeService(db, storage));
   const images = recipeImageController(db, storage);
   router.use(authenticate(auth, config));
   router.get("/", list);
@@ -20,8 +20,9 @@ export function recipeRoutes(db: PrismaClient | undefined, config: AuthConfig, a
   router.use(requireCsrf(config));
   router.put("/:id/image", identify, images.put);
   router.delete("/:id/image", identify, images.remove);
-  router.post("/", body, save);
-  router.put("/:id", identify, body, save);
+  router.post("/", body, requireJson, save);
+  router.put("/:id", identify, body, requireJson, save);
+  router.patch("/:id/favorite", identify, json({ limit: "1kb" }), requireJson, favorite);
   router.delete("/:id", identify, remove);
   return router;
 }

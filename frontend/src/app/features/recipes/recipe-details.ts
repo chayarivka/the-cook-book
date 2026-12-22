@@ -8,12 +8,13 @@ import { AuthService } from '../../core/auth/auth.service';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { UiState } from '../../shared/ui-state/ui-state';
 import { positive } from './positive';
+import { FavoriteButton } from './favorite-button';
 import { RecipeFacts } from './recipe-facts';
 import { storedPhoto } from './recipe-photo';
 import { Detail, recipeLabels, RecipesService, units } from './recipes.service';
 
 @Component({
-  imports: [MatButton, RouterLink, UiState, RecipeFacts],
+  imports: [MatButton, RouterLink, UiState, RecipeFacts, FavoriteButton],
   templateUrl: './recipe-details.html',
   styleUrl: './recipe-details.css',
 })
@@ -65,6 +66,18 @@ export class RecipeDetails {
         },
       }));
     });
+  }
+
+  favoriteChanged(id: number, value: boolean | null) {
+    const item = this.recipe();
+    if (!this.matches(id) || item?.id !== id) return;
+    if (value === null) {
+      this.confirmation?.close();
+      this.recipe.set(null);
+      this.state.set('missing');
+    } else {
+      this.recipe.set({ ...item, isFavorite: value });
+    }
   }
 
   private matches(id: number) {
