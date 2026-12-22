@@ -12,7 +12,7 @@ const summary = {
   category: { select: { id: true, name: true } },
 } as const;
 
-export function list(db: Client, { userId }: Session, query: RecipeQuery) {
+export function list(db: Client, { userId }: Session, query: RecipeQuery, take?: number) {
   const { q, categoryId, foodType, maxPreparationTime, sort } = query;
   const where: Prisma.RecipeWhereInput = { userId, categoryId, foodType };
   if (query.favoritesOnly) where.isFavorite = true;
@@ -28,7 +28,7 @@ export function list(db: Client, { userId }: Session, query: RecipeQuery) {
   const orderBy: Prisma.RecipeOrderByWithRelationInput[] = [{ createdAt: "desc" }, { id: "desc" }];
   if (sort === "time") orderBy.unshift({ preparationTime: "asc" });
   return db.recipe.findMany({
-    where, select: summary, orderBy,
+    where, select: summary, orderBy, take,
   });
 }
 

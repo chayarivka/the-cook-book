@@ -1,3 +1,4 @@
+import { emptyDashboard } from '../dashboard/dashboard.fixture';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -96,6 +97,7 @@ it('cancels the pending collection on navigation', async () => {
   await harness.navigateByUrl(url);
   const list = http.expectOne(api);
   await harness.navigateByUrl('/app');
+  http.expectOne('/api/dashboard').flush(emptyDashboard);
   expect(list.cancelled).toBe(true);
 });
 
@@ -216,6 +218,7 @@ it('ignores late list results before cleanup and discards filters on re-entry', 
   expect(page.recipes()).toEqual([]);
   const pending = http.expectOne(r => r.url === api);
   await harness.navigateByUrl('/app');
+  http.expectOne('/api/dashboard').flush(emptyDashboard);
   expect(pending.cancelled).toBe(true);
   await harness.navigateByUrl(url);
   http.expectOne(api).flush([]);

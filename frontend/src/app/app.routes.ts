@@ -35,7 +35,7 @@ export const routes: Routes = [
   {
     path: 'app',
     canActivate: [authGuard],
-    loadComponent: () => import('./features/auth/authenticated-home').then(m => m.AuthenticatedHome),
+    loadComponent: () => import('./features/dashboard/dashboard').then(m => m.Dashboard),
   },
   { path: '**', redirectTo: '' },
 ];

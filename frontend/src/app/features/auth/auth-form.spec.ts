@@ -1,3 +1,4 @@
+import { emptyDashboard } from '../dashboard/dashboard.fixture';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';
@@ -55,4 +56,5 @@ it('handles invalid login in place, then opens the protected page', async () => 
   await success;
   harness.detectChanges();
   expect(TestBed.inject(Router).url).toBe('/app');
+  http.expectOne('/api/dashboard').flush(emptyDashboard);
 });

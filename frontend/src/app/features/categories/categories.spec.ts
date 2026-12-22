@@ -1,3 +1,4 @@
+import { emptyDashboard } from '../dashboard/dashboard.fixture';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { RouterTestingHarness } from '@angular/router/testing';
@@ -156,6 +157,7 @@ it('opens one RTL dialog, allows cancellation and only deletes on confirmation',
 it('cancels the list request on navigation', async () => {
   const pending = http.expectOne(url);
   await harness.navigateByUrl('/app');
+  http.expectOne('/api/dashboard').flush(emptyDashboard);
   expect(pending.cancelled).toBe(true);
 });
 

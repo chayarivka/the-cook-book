@@ -28,6 +28,13 @@ export interface RecipeSummary extends Omit<RecipeInput, 'categoryId' | 'steps' 
   createdAt: string; updatedAt: string;
   id: number; category: Pick<Category, 'id' | 'name'>; hasImage: boolean; isFavorite: boolean;
 }
+export interface DashboardData {
+  recipeCount: number;
+  favoriteCount: number;
+  shoppingListCount: number;
+  categories: Category[];
+  recentRecipes: RecipeSummary[];
+}
 export type Detail = RecipeSummary & Pick<RecipeInput, 'steps' | 'ingredients'>;
 export type RecipeQuery = {
   favoritesOnly?: 'true';
@@ -49,6 +56,7 @@ export class RecipesService {
   private image(id: number) { return this.base + '/' + id + '/image'; }
 
   suggestions(q: string) { return this.http.get<Suggestion[]>(this.api + '/ingredients', { params: { q } }); }
+  dashboard() { return this.afterFavorites(this.http.get<DashboardData>(this.api + '/dashboard')); }
   list(params: RecipeQuery = {}) {
     return this.afterFavorites(this.http.get<RecipeSummary[]>(this.base, { params }));
   }
