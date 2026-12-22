@@ -32,14 +32,6 @@ export function recipeController(service: Service) {
     res.json(detail(await service.get(res.locals.session, res.locals.recipeId)));
   };
 
-  const requireJson: RequestHandler = (req, res, next) => {
-    if (!req.is("application/json")) {
-      res.status(415).json({ error: "Invalid request body" });
-      return;
-    }
-    next();
-  };
-
   const favorite: RequestHandler = async (req, res) => {
     const input = favoriteInput.safeParse(req.body);
     if (!input.success) {
@@ -74,5 +66,5 @@ export function recipeController(service: Service) {
     res.locals.recipeId = id.data;
     next();
   };
-  return { list, get, save, favorite, requireJson, remove, identify };
+  return { list, get, save, favorite, remove, identify };
 }

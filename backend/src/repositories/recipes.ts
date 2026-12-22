@@ -32,18 +32,27 @@ export function list(db: Client, { userId }: Session, query: RecipeQuery, take?:
   });
 }
 
+const orderedIngredients = {
+  orderBy: { sortOrder: "asc" },
+  select: {
+    ingredientId: true, quantity: true, unit: true, sortOrder: true,
+    ingredient: { select: { name: true } },
+  },
+} as const;
+
+export function forPreview(db: Client, session: Session, ids: number[]) {
+  return db.recipe.findMany({
+    where: { OR: ids.map(ownership(session).owned) },
+    select: { id: true, servings: true, ingredients: orderedIngredients },
+  });
+}
+
 export async function detail(db: Client, session: Session, id: number) {
   return requireOwned(await db.recipe.findUnique({
     where: ownership(session).owned(id),
     select: {
       ...summary,
-      ingredients: {
-        orderBy: { sortOrder: "asc" },
-        select: {
-          ingredientId: true, quantity: true, unit: true, sortOrder: true,
-          ingredient: { select: { name: true } },
-        },
-      },
+      ingredients: orderedIngredients,
       steps: {
         orderBy: { stepNumber: "asc" }, select: { stepNumber: true, instruction: true },
       },

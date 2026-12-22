@@ -411,3 +411,77 @@ it("counts only owned records and returns six newest safe summaries with stable 
   expect(body.recentRecipes).toEqual(all.body.slice(0, 6));
   expect(body.recentRecipes.map((r: { id: number }) => r.id)).toEqual(ids.reverse().slice(0, 6));
 });
+
+const previewUrl = "/api/shopping-lists/preview";
+const preview = (recipes: unknown[]) => request(app).post(previewUrl).set(a.headers).send({ recipes });
+
+it("protects previews with session, Origin, CSRF and JSON checks", async () => {
+  await request(app).post(previewUrl).set("Origin", origin).send({}).expect(401);
+  await request(app).post(previewUrl).set(a.headers).unset("Origin").send({}).expect(403);
+  await request(app).post(previewUrl).set(a.headers).set("Origin", "https://foreign.test").send({}).expect(403);
+  await request(app).post(previewUrl).set(a.headers).unset("X-CSRF-Token").send({}).expect(403);
+  await request(app).post(previewUrl).set(a.headers).type("text").send("test").expect(415);
+  await request(app).post(previewUrl).set(a.headers).type("json").send("{").expect(400);
+});
+
+it("rejects invalid selections, extra fields, duplicate IDs and oversized previews", async () => {
+  const one = { recipeId: 1, servings: 1 };
+  for (const value of [0, -1, 1.2, "1", null, 2147483648]) {
+    await preview([{ ...one, recipeId: value }]).expect(400);
+    await preview([{ ...one, servings: value }]).expect(400);
+  }
+  await preview([]).expect(400);
+  await preview([one, { ...one, servings: 2 }]).expect(400);
+  await preview([{ ...one, quantity: "1" }]).expect(400);
+  await request(app).post(previewUrl).set(a.headers).send({ recipes: [one], userId: b.userId }).expect(400);
+  const many = Array.from({ length: 51 }, (_, i) => ({ recipeId: 2147483647 - i, servings: 1 }));
+  await preview(many).expect(400);
+  await preview(many.slice(1)).expect(404);
+});
+
+it("rejects the entire preview identically for missing and foreign recipes", async () => {
+  const owned = await post().expect(201);
+  const foreign = await post({ ...payload(), categoryId: b.categoryId }, b).expect(201);
+  const mixed = (recipeId: number) => preview([
+    { recipeId: owned.body.id, servings: 10 }, { recipeId, servings: 1 },
+  ]).expect(404);
+  expect((await mixed(foreign.body.id)).body).toEqual((await mixed(2147483647)).body);
+});
+
+it("merges by canonical ID and unit in first occurrence order without saving", async () => {
+  const gram = { name: "Cumin", quantity: "1", unit: "Gram" };
+  const taste = { name: "Cumin", quantity: null, unit: "ToTaste" };
+  const first = await post({ ...payload(), servings: 3, ingredients: [
+    gram, { ...gram, name: "cumin" }, taste, { ...taste, unit: "AsNeeded" },
+  ] }).expect(201);
+  const second = await post({ ...payload(), servings: 3, ingredients: [
+    { ...gram, unit: "Pinch" }, taste, gram, { ...gram, name: "Paprika" },
+  ] }).expect(201);
+  const [cumin, , , paprika] = second.body.ingredients;
+  const requestRows = [second, first].map(r => ({ recipeId: r.body.id, servings: 1 }));
+  const count = await db.shoppingList.count({ where: { userId: a.userId } });
+  const { body } = await preview(requestRows).expect(200).expect("Cache-Control", "no-store");
+  const base = { name: cumin.name, ingredientId: cumin.ingredientId };
+  expect(body.items).toEqual([
+    { ...base, unit: "Pinch", quantity: "0.3333" },
+    { ...base, unit: "ToTaste", quantity: null },
+    { ...base, unit: "Gram", quantity: "1" },
+    { name: paprika.name, ingredientId: paprika.ingredientId, unit: "Gram", quantity: "0.3333" },
+    { ...base, unit: "AsNeeded", quantity: null },
+  ]);
+  expect((await preview(requestRows).expect(200)).body).toEqual(body);
+  expect(await db.shoppingList.count({ where: { userId: a.userId } })).toBe(count);
+  expect((await get(first.body.id)).body).toEqual(first.body);
+});
+
+it("rejects underflow and exact overflow even when rounding would hide overflow", async () => {
+  const line = { name: "Sugar", unit: "Gram", quantity: "0.0001" };
+  const tiny = await post({ ...payload(), servings: 4, ingredients: [line] }).expect(201);
+  const max = await post({ ...payload(), servings: 1, ingredients: [{ ...line, quantity: "99999999.9999" }] }).expect(201);
+  const small = { recipeId: tiny.body.id, servings: 1 };
+  const large = { recipeId: max.body.id, servings: 1 };
+  await preview([small]).expect(422);
+  await preview([large, small]).expect(422);
+  expect((await preview([large]).expect(200)).body.items[0].quantity).toBe("99999999.9999");
+  expect((await preview([{ ...small, servings: 2 }]).expect(200)).body.items[0].quantity).toBe("0.0001");
+});

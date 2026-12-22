@@ -463,3 +463,27 @@ display text. It uses exact decimals through four places, then mixed or proper
 fractions for reduced denominators up to 16. Remaining values round half up
 to four places with ≈, or show <0.0001 below that threshold. Quantities use
 left-to-right isolation within the Hebrew notebook.
+
+## Shopping list preview (T25)
+
+POST /api/shopping-lists/preview accepts an authenticated, Origin-checked
+and CSRF-protected JSON request (8 KiB maximum). Send only
+`{"recipes":[{"recipeId":12,"servings":6}]}`. Select 1–50 distinct recipes
+with positive Int32 IDs and serving counts. Reject duplicate IDs, extra
+fields, query parameters and malformed selections with 400.
+
+Read the owned recipes and their ordered ingredients together in one
+REPEATABLE READ snapshot. Missing and foreign IDs both fail the whole
+request with 404. No shopping lists, ingredients or recipes are written.
+Return 200 with `{"items":[{"ingredientId":7,"name":"Flour","unit":"Gram","quantity":"375.5"}]}`.
+Preserve first appearance in selection order and then ingredient sortOrder.
+Group by canonical ingredient ID and unit only. ToTaste and AsNeeded each
+remain separate with null quantities. Pinch is numeric. Never convert units.
+
+The API and T24 import the pure TypeScript arithmetic in
+`backend/src/shared/quantity.ts`. The frontend compiler root covers the
+repository so both builds can use this source without an extra package.
+The frontend retains its own display policy. The preview sums reduced
+BigInt ratios before rounding half up once to four places. Return plain
+decimal strings without trailing fractional zeros. Reject the entire preview
+with 422 if an exact total exceeds 99999999.9999 or rounds to zero.

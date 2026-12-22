@@ -1,3 +1,4 @@
+import { QuantityOutOfRange } from "../services/shoppingPreview.js";
 import { ImageError } from "../services/imageProcessing.js";
 import { RecipeConflict } from "../services/recipes.js";
 import { CategoryConflict, MissingDefault } from "../services/categories.js";
@@ -13,6 +14,10 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, _req, res, nex
   }
   if (error instanceof ImageError) {
     res.status(error.status).json({ error: error.message });
+    return;
+  }
+  if (error instanceof QuantityOutOfRange) {
+    res.status(422).json({ error: "Quantity out of range" });
     return;
   }
   if (error instanceof RecipeConflict) {
