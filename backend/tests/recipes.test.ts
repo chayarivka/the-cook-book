@@ -553,10 +553,14 @@ it("adds recipes to saved quantities without intermediate rounding or losing the
   await request(app).post(lists + "/" + atLimit.body.id + "/recipes").set(a.headers)
     .send({ updatedAt: atLimit.body.updatedAt, recipes }).expect(422);
   expect((await readList(atLimit.body.id)).body).toEqual(atLimit.body);
-  const result = await request(app).post(endpoint + "/recipes").set(a.headers).send({
+  await request(app).post(endpoint + "/recipes").set(a.headers).send({
     updatedAt: body.updatedAt, recipes,
+  }).expect(422);
+  expect((await readList(body.id)).body).toEqual(body);
+  const result = await request(app).post(endpoint + "/recipes").set(a.headers).send({
+    updatedAt: body.updatedAt, recipes: [{ recipeId: tiny.body.id, servings: 2 }],
   }).expect(200);
-  expect(result.body.items).toEqual(body.items);
+  expect(result.body.items).toEqual([{ ...body.items[0], quantity: "1.2501" }]);
   const max = await post({ ...payload(), ingredients: [{ ...sugar, quantity: "99999999.9999" }] }).expect(201);
   await request(app).post(endpoint + "/recipes").set(a.headers).send({
     updatedAt: result.body.updatedAt, recipes: [{ recipeId: max.body.id, servings: 8 }],
@@ -627,4 +631,14 @@ it("allows one concurrent writer and rejects stale deletion even with a future p
   expect(winner.updatedAt).toBe("2090-01-01T00:00:00.001Z");
   await request(app).delete(endpoint).set(a.headers).send({ updatedAt }).expect(409);
   expect((await readList(body.id)).body).toEqual(winner);
+});
+
+it("rejects a sub-precision recipe addition without reopening a purchased item or advancing the list", async () => {
+  const { body } = await request(app).post(lists).set(a.headers)
+    .send({ name: "Purchased", items: [{ ...sugar, isPurchased: true }] }).expect(201);
+  const tiny = await post({ ...payload(), servings: 4, ingredients: [{ ...sugar, quantity: "0.0001" }] }).expect(201);
+  const result = await request(app).post(lists + "/" + body.id + "/recipes").set(a.headers)
+    .send({ updatedAt: body.updatedAt, recipes: [{ recipeId: tiny.body.id, servings: 1 }] });
+  expect.soft((await readList(body.id)).body).toEqual(body);
+  expect(result.status).toBe(422);
 });

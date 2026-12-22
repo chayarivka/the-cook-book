@@ -5,7 +5,7 @@ import { measurement } from "../validators/measurement.js";
 import type { CreateList, PatchItem, PutList } from "../validators/shoppingLists.js";
 import type { Selection } from "../validators/shoppingPreview.js";
 import { AuthUnavailable, type Identity } from "./auth.js";
-import { accumulate, finalAmount, recipeTotals } from "./shoppingPreview.js";
+import { accumulate, finalAmount, QuantityOutOfRange, recipeTotals } from "./shoppingPreview.js";
 
 type Session = Identity["session"];
 type Tx = Prisma.TransactionClient;
@@ -24,6 +24,7 @@ async function merge(tx: Tx, session: Session, id: number, existing: Line[], man
   const keys = await lists.keys(tx, lines.map(line => line.name));
   const totals = new Map<string, Entry>();
   const changed = new Set<number>();
+  const saved = new Map(existing.map(line => [line.id, line.quantity]));
   for (const [index, line] of lines.entries()) {
     const previous = accumulate(totals, keys[index].key, line);
     if (previous) {
@@ -38,7 +39,10 @@ async function merge(tx: Tx, session: Session, id: number, existing: Line[], man
       additions.push({ ingredientName: line.name, unit: line.unit, quantity: finalAmount(line.quantity),
         isPurchased: line.isPurchased ?? false });
     } else if (changed.has(line.id)) {
-      changes.push({ id: line.id, quantity: finalAmount(line.quantity) });
+      const quantity = finalAmount(line.quantity);
+      // A positive addition must increase the stored amount after final rounding.
+      if (quantity !== null && quantity === saved.get(line.id)) throw new QuantityOutOfRange();
+      changes.push({ id: line.id, quantity });
     }
   }
   await lists.saveItems(tx, session, id, additions, changes);
