@@ -55,10 +55,10 @@
               @for (line of item.ingredients; track $index) {
                 <li>
                   @if (line.quantity !== null) {
-                    <strong><bdi dir="ltr">{{ line.quantity }}</bdi> {{ units[line.unit] }}</strong>&ngsp;
+                    <strong><bdi dir="ltr">{{ line.quantity }}</bdi> {{ units[line.unit] }}</strong>&nbsp;
                     <bdi>{{ line.name }}</bdi>
                   } @else {
-                    <bdi>{{ line.name }}</bdi>&ngsp;<strong>{{ units[line.unit] }}</strong>
+                    <bdi>{{ line.name }}</bdi>&nbsp;<strong>{{ units[line.unit] }}</strong>
                   }
                 </li>
               }
