@@ -4,36 +4,83 @@
       <h1 #heading tabindex="-1">המתכונים שלי</h1>
       <p>כל המתכונים ששמרתם בספר האישי שלכם.</p>
     </div>
-    @if (recipes().length) {
+    @if (showFilters()) {
       <a matButton="filled" routerLink="/app/recipes/new">הוספת מתכון</a>
     }
   </div>
   @if (deleted) { <app-ui-state kind="success">המתכון נמחק בהצלחה.</app-ui-state> }
   @if (created) { <app-ui-state kind="success">המתכון נשמר בהצלחה.</app-ui-state> }
-  @if (state() === 'loading') {
-    <app-ui-state kind="loading">טוענים את המתכונים…</app-ui-state>
-  } @else {
-    @if (state() === 'error' || missing()) {
-      <app-ui-state kind="error">
-        {{ state() === 'error' ? 'לא ניתן לטעון את המתכונים.' : 'המתכון שנשמר אינו מופיע ברשימה כעת.' }}
-        <button type="button" matButton="filled" (click)="heading.focus(); retry()">ניסיון נוסף</button>
+  @if (showFilters()) {
+    <form role="search" aria-label="חיפוש וסינון מתכונים" [formGroup]="filters">
+      <label class="search">חיפוש במתכונים
+        <input #search type="search" formControlName="q" maxlength="150" autocomplete="off"
+          placeholder="שם, תיאור או מצרך" dir="auto">
+      </label>
+      <label>קטגוריה
+        <select formControlName="categoryId">
+          <option value="">כל הקטגוריות</option>
+          @for (category of categories(); track category.id) {
+            <option [value]="category.id">{{ category.name }}</option>
+          }
+        </select>
+      </label>
+      <label>סוג אוכל
+        <select formControlName="foodType">
+          <option value="">כל הסוגים</option>
+          @for (option of foodOptions; track option[0]) {
+            <option [value]="option[0]">{{ option[1] }}</option>
+          }
+        </select>
+      </label>
+      <label>זמן הכנה מרבי בדקות
+        <input type="text" inputmode="numeric" formControlName="maxPreparationTime" placeholder="ללא הגבלה"
+          [attr.aria-invalid]="state() === 'invalid'" [attr.aria-describedby]="state() === 'invalid' ? 'time-error' : null">
+      </label>
+      <label>מיון לפי
+        <select formControlName="sort">
+          <option value="recent">החדשים תחילה</option>
+          <option value="time">זמן הכנה מהקצר לארוך</option>
+          <option value="alphabetical">שם המתכון (א–ת)</option>
+        </select>
+      </label>
+      <div class="summary flex flex-wrap items-center justify-between gap-2">
+        <span role="status">@if (state() === 'ready') { מספר מתכונים: {{ recipes().length }} }</span>
+        <button matButton="filled" type="button" [disabled]="!changed()"
+          (click)="search.focus(); filters.reset()">ניקוי מסננים</button>
+      </div>
+    </form>
+    @if (categoryError()) {
+      <app-ui-state kind="error">לא ניתן לטעון את הקטגוריות.
+        <button matButton="filled" type="button" (click)="search.focus(); retryCategories()">טעינה מחדש</button>
       </app-ui-state>
     }
-    @if (recipes().length) {
-      <ul class="grid sm:grid-cols-2 lg:grid-cols-3" role="list">
-        @for (recipe of recipes(); track recipe.id) {
-          @let recent = recipe.id === created;
-          <li [class.recent]="recent">
-            <app-recipe-card [recipe]="recipe" [created]="recent" />
-          </li>
-        }
-      </ul>
-    } @else if (state() === 'ready' && !missing()) {
-      <div class="empty">
-        <img src="/book.svg" width="90" height="72" alt="">
-        <app-ui-state kind="empty"><h2>ספר המתכונים שלכם מתחיל כאן</h2></app-ui-state>
-        <a matButton="filled" routerLink="/app/recipes/new">הוספת המתכון הראשון</a>
-      </div>
-    }
+  }
+  @if (state() === 'invalid') {
+    <app-ui-state id="time-error" kind="error">יש להזין זמן בדקות כמספר שלם חיובי עד 2147483647.</app-ui-state>
+  } @else if (state() === 'loading') {
+    <app-ui-state kind="loading">טוענים את המתכונים…</app-ui-state>
+  } @else if (state() === 'error' || missing()) {
+    <app-ui-state kind="error">
+      {{ state() === 'error' ? 'לא ניתן לטעון את המתכונים.' : 'המתכון שנשמר אינו מופיע ברשימה כעת.' }}
+      <button type="button" matButton="filled" (click)="heading.focus(); retry()">ניסיון נוסף</button>
+    </app-ui-state>
+  }
+  @if (recipes().length) {
+    <ul class="grid sm:grid-cols-2 lg:grid-cols-3" role="list" [attr.aria-busy]="state() === 'loading'">
+      @for (recipe of recipes(); track recipe.id) {
+        @let recent = recipe.id === created;
+        <li [class.recent]="recent">
+          <app-recipe-card [recipe]="recipe" [created]="recent" />
+        </li>
+      }
+    </ul>
+  } @else if (state() === 'ready' && filtered()) {
+    <app-ui-state kind="empty">לא נמצאו מתכונים מתאימים. נסו לשנות את החיפוש או לנקות את המסננים.</app-ui-state>
+  } @else if (state() === 'ready' && !missing()) {
+    <div class="empty">
+      <img src="/book.svg" width="90" height="72" alt="">
+      <app-ui-state kind="empty"><h2>ספר המתכונים שלכם מתחיל כאן</h2></app-ui-state>
+      <a matButton="filled" routerLink="/app/recipes/new">הוספת המתכון הראשון</a>
+    </div>
   }
 }

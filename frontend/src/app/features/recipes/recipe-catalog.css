@@ -7,3 +7,30 @@ li { min-width: 0; }
 .empty { margin-block: var(--space-xl); text-align: center; border: var(--line); border-radius: var(--panel-radius);
   padding: var(--gutter); background: var(--field); }
 .empty app-ui-state { justify-content: center; margin-bottom: var(--space-lg); }
+
+form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--gap);
+  margin-top: var(--space-lg);
+  padding: clamp(var(--gap), 2vw, var(--space-lg));
+  border: var(--line);
+  border-radius: var(--panel-radius);
+  background: linear-gradient(115deg, var(--paper), var(--beige));
+}
+label { margin: 0; min-width: 0; color: var(--olive); }
+input, select { color: var(--ink); font-weight: 400; }
+.search input:placeholder-shown { direction: rtl; }
+.summary { grid-column: 1 / -1; font-weight: var(--bold); }
+.summary button:disabled { cursor: default; }
+@media (min-width: 36rem) {
+  form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .search { grid-column: 1 / -1; }
+}
+@media (min-width: 60rem) {
+  form { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@media (min-width: 76rem) {
+  form { grid-template-columns: 1.45fr 1fr .85fr 1fr 1.2fr; }
+  .search { grid-column: auto; }
+}

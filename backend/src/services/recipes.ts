@@ -4,9 +4,11 @@ import { Prisma, type PrismaClient } from "../generated/prisma/client.js";
 import * as categories from "../repositories/categories.js";
 import * as recipes from "../repositories/recipes.js";
 import { ResourceNotFound } from "../repositories/ownership.js";
-import type { RecipeInput } from "../validators/recipes.js";
+import type { RecipeInput, RecipeQuery } from "../validators/recipes.js";
 import { AuthUnavailable, type Identity } from "./auth.js";
 import { resolveIngredients } from "./ingredients.js";
+
+const hebrew = new Intl.Collator("he", { sensitivity: "base" });
 
 type Session = Identity["session"];
 export class RecipeConflict extends Error {}
@@ -56,7 +58,11 @@ export function recipeService(db: PrismaClient | undefined, storage?: ImageStora
 
   return {
     save,
-    list: (session: Session) => snapshot(tx => recipes.list(tx, session)),
+    async list(session: Session, query: RecipeQuery) {
+      const rows = await snapshot(tx => recipes.list(tx, session, query));
+      // Stable sort preserves the recent/ID tie-breaker independently of database locale.
+      return query.sort === "alphabetical" ? rows.sort((a, b) => hebrew.compare(a.name, b.name)) : rows;
+    },
     get: (session: Session, id: number) => snapshot(tx => recipes.detail(tx, session, id)),
     async remove(session: Session, id: number) {
       const deleted = await mutate(recipes.remove(client(), session, id));
