@@ -1,0 +1,42 @@
+:host { display: block; overflow-wrap: anywhere; }
+:host:not(app-recipe-selector) {
+  width: min(52rem, 100% - 2 * var(--gutter));
+  margin: auto;
+  padding-block: var(--space-lg) 4rem;
+}
+h1 { font-size: clamp(2.1rem, 5vw, 3rem); }
+h2 { color: var(--olive); }
+fieldset, ul { border: 0; padding: 0; margin: 0; min-width: 0; list-style: none; }
+.row, .actions, .check, .count {
+  display: flex; align-items: center; gap: var(--space-md); flex-wrap: wrap; margin: 0;
+}
+.row { justify-content: space-between; }
+.actions { margin-block: var(--space-sm); }
+.link { background: transparent; color: var(--olive); text-decoration: underline; text-underline-offset: .25em;
+  font: inherit; cursor: pointer; padding-inline: var(--space-sm); border: 0; }
+button:disabled { opacity: .65; cursor: default; }
+.panel, .paper {
+  padding: clamp(.875rem, 3vw, 2rem);
+  margin-block: var(--gap); border-radius: var(--panel-radius); background: var(--light-sage);
+}
+.panel button { margin-top: var(--gap); }
+.paper {
+  background: var(--cream); border: var(--line); border-inline-start: .35rem solid var(--gold);
+  box-shadow: 0 4px var(--beige), 0 7px var(--paper), var(--shadow);
+  margin-bottom: var(--space-lg);
+}
+li.row { border-bottom: 1px solid #87917470; padding-block: var(--space-sm); }
+.check { flex: 1 1 12rem; min-height: var(--control); cursor: pointer; flex-wrap: nowrap; }
+.check input { flex: none; width: 1.6rem; height: 1.6rem; min-height: 0; margin: 0; accent-color: var(--olive); cursor: pointer; }
+.check span { min-width: 0; }
+.check small { display: block; color: var(--olive); font-weight: 400; }
+.done bdi, .done strong { text-decoration: line-through; color: var(--olive); }
+.count input { width: 8rem; margin: 0; }
+progress { accent-color: var(--olive); max-width: 100%; }
+.choices { max-height: 45svh; overflow: auto; padding-inline: var(--space-sm); margin-bottom: var(--gap); }
+@media (max-width: 32rem) {
+  li.row { gap: var(--unit); }
+  .shopping-item .check { flex-basis: 100%; }
+  .shopping-item .actions { margin-inline-start: 2.35rem; }
+  li .actions { margin-block: 0; }
+}

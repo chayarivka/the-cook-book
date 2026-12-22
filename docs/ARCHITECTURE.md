@@ -534,3 +534,34 @@ a repeated special unit. Ordinary quantity edits preserve the flag unless
 explicitly changed. Aggregate exact T25 ratios with stored decimals before
 one final rounding and the same 422 range checks. Later mutations start
 from the stored Decimal(12,4) snapshot. No fractional remainder is persisted.
+
+## Shopping list UI (T27)
+
+The header and dashboard link to the protected /app/shopping-lists index.
+It loads summaries and confirms list deletion. The lazy /new and /:id
+routes under that index share ListEditor. RecipeSelector uses recipe
+summaries and the positive integer validator for both preview and append.
+Manual entry and the recipe editor share ingredient suggestions, measurement
+fields, decimal validation and special-unit handling.
+
+A new list starts with T25 preview or an empty manual draft. Keep drafts in
+memory for the active session only. Exclusion is reversible. Create sends
+the name and included edited lines without recipe selections or IDs so the
+server cannot re-add excluded ingredients. Reopen the returned ID on success.
+Saved edits use individual T26 operations. Rename sends no items. Append
+sends recipe selections for server-side aggregation. A confirmed response
+replaces the snapshot, its version and purchased progress together.
+
+ShoppingListsService uses the existing authenticated HTTP interceptor.
+Serialize changes by disabling editing during a request. Bind callbacks
+to the current session and route, cancel subscriptions on exit and clear
+private state on expiry. UnsavedChanges and beforeunload guard pending edits.
+A reload after leaving discards unsaved data.
+
+On 422 retain the form for correction. A numeric addition that would leave
+the saved quantity unchanged also returns 422. On 409 or uncertain delivery,
+read the current list and preserve pending input until explicit review.
+If creation was uncertain, show saved lists for inspection in a separate
+tab. Names can repeat and the API has no creation idempotency key, so the
+client cannot reliably infer a match. For uncertain list deletion refresh
+the index. Never automatically replay a write.

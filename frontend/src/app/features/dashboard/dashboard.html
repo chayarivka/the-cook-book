@@ -13,7 +13,7 @@
     <dl class="grid sm:grid-cols-3 gap-3">
       <div><dt>מתכונים</dt><dd>{{ overview.recipeCount }}</dd></div>
       <div aria-live="polite" aria-atomic="true"><dt>מועדפים</dt><dd>{{ overview.favoriteCount }}</dd></div>
-      <div><dt>רשימות קניות שמורות</dt><dd>{{ overview.shoppingListCount }}</dd></div>
+      <div><dt><a class="action-link" routerLink="/app/shopping-lists">רשימות קניות שמורות</a></dt><dd>{{ overview.shoppingListCount }}</dd></div>
     </dl>
     <section class="categories flex flex-wrap items-center gap-3">
       <h2>קטגוריות</h2>

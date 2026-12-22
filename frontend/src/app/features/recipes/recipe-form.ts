@@ -1,10 +1,12 @@
+import { MeasurementFields } from './measurement-fields';
+import { confirmLeave } from '../../shared/leave-dialog';
 import { HttpErrorResponse } from '@angular/common/http';
 import { afterNextRender, Component, computed, DestroyRef, effect, ElementRef, inject, Injector, signal, viewChild } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NgTemplateOutlet } from '@angular/common';
 import { FormArray, ReactiveFormsModule } from '@angular/forms';
 import { MatButton } from '@angular/material/button';
-import { MatDialog, MatDialogClose, MatDialogTitle } from '@angular/material/dialog';
+import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { firstValueFrom, forkJoin, of, Subject, takeUntil } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
@@ -13,29 +15,12 @@ import { UiState } from '../../shared/ui-state/ui-state';
 import { CategoriesService, Category } from '../categories/categories.service';
 import { IngredientName } from './ingredient-name';
 import { RecipeImage } from './recipe-image';
-import { editor, fieldErrors, ingredient, maxRows, payload, step, syncUnit } from './recipe-form.model';
+import { editor, fieldErrors, ingredient, maxRows, payload, step } from './recipe-form.model';
 import { positive } from './positive';
-import { Detail, difficulties, foods, recipeLabels, RecipesService, units } from './recipes.service';
+import { Detail, difficulties, foods, recipeLabels, RecipesService } from './recipes.service';
 
 @Component({
-  imports: [MatButton, MatDialogClose, MatDialogTitle],
-  template: `
-    <h2 mat-dialog-title>יש שינויים שלא נשמרו</h2>
-    <p id="leave-note">יציאה מהעמוד תגרום לאובדן השינויים שביצעתם.</p>
-    <div class="flex flex-wrap gap-2">
-      <button matButton="filled" [mat-dialog-close]="false">המשך עריכה</button>
-      <button matButton="filled" [mat-dialog-close]="true">יציאה ללא שמירה</button>
-    </div>`,
-  styles: [`
-    :host { background:var(--paper); color:var(--ink); padding:var(--space-lg); overflow:auto; }
-    h2[mat-dialog-title] { padding:0; margin:0; color:inherit; font:var(--bold) 1.625rem var(--heading); }
-    .flex { margin-top:var(--gap); }
-  `],
-})
-class LeaveDialog {}
-
-@Component({
-  imports: [ReactiveFormsModule, MatButton, NgTemplateOutlet, RouterLink, UiState, IngredientName, RecipeImage],
+  imports: [ReactiveFormsModule, MatButton, NgTemplateOutlet, RouterLink, UiState, IngredientName, RecipeImage, MeasurementFields],
   templateUrl: './recipe-form.html',
   styleUrl: './recipe-form.css',
 })
@@ -74,9 +59,7 @@ export class RecipeForm {
   readonly busy = computed(() => !!this.pending() || this.navigating() || !!this.image()?.checking() || this.auth.busy() || !this.current());
   readonly difficulties = Object.entries(difficulties);
   readonly foods = Object.entries(foods);
-  readonly units = Object.entries(units);
   readonly maxRows = maxRows;
-  readonly syncUnit = syncUnit;
   form = editor();
   get fields() { return this.form.controls; }
 
@@ -145,9 +128,7 @@ export class RecipeForm {
     if (!this.changed()) return true;
     this.confirming = true;
     try {
-      const dialog = this.dialog.open(LeaveDialog, { id: 'leave-recipe', direction: 'rtl', closeOnNavigation: false,
-        ariaDescribedBy: 'leave-note', width: '28rem', maxWidth: '92vw', autoFocus: 'first-tabbable' });
-      return (await firstValueFrom(dialog.afterClosed())) === true || !this.current();
+      return await confirmLeave(this.dialog) || !this.current();
     } finally { this.confirming = false; }
   }
 
