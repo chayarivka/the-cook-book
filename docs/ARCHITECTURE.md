@@ -446,3 +446,20 @@ lifecycle as the catalog. Confirmed favorite transitions update the visible
 card and total locally. A missing recipe triggers a new snapshot to reconcile
 both totals and fill the vacant slot. Navigation or session loss cancels the
 read and releases cards. Error recovery retries the read without replaying writes.
+
+## Temporary serving calculator (T24)
+
+RecipeDetails initializes a local reactive control on every successful recipe
+load. The shared positive Int32 check applies to the serving count. Invalid
+input leaves the last valid quantities visible. Reset restores the saved
+servings. Favorite changes preserve the selection. Scaling never updates
+the recipe, editor, storage or API.
+
+For each numeric line (including Pinch), scaleQuantity reads the original
+decimal string and returns a reduced BigInt ratio multiplied by selected
+servings divided by original servings. Keep that ratio for further calculations.
+ToTaste and AsNeeded retain null quantities. Only formatQuantity produces
+display text. It uses exact decimals through four places, then mixed or proper
+fractions for reduced denominators up to 16. Remaining values round half up
+to four places with ≈, or show <0.0001 below that threshold. Quantities use
+left-to-right isolation within the Hebrew notebook.

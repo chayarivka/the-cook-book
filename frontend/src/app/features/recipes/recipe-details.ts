@@ -3,7 +3,9 @@ import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import { map, Subscription } from 'rxjs';
+import { FormControl, ReactiveFormsModule } from '@angular/forms';
+import { formatQuantity, scaleQuantity } from './serving-calculator';
+import { filter, map, Subscription } from 'rxjs';
 import { AuthService } from '../../core/auth/auth.service';
 import { confirmDelete } from '../../shared/confirm-delete';
 import { UiState } from '../../shared/ui-state/ui-state';
@@ -14,7 +16,7 @@ import { storedPhoto } from './recipe-photo';
 import { Detail, recipeLabels, RecipesService, units } from './recipes.service';
 
 @Component({
-  imports: [MatButton, RouterLink, UiState, RecipeFacts, FavoriteButton],
+  imports: [ReactiveFormsModule, MatButton, RouterLink, UiState, RecipeFacts, FavoriteButton],
   templateUrl: './recipe-details.html',
   styleUrl: './recipe-details.css',
 })
@@ -34,6 +36,21 @@ export class RecipeDetails {
   readonly state = signal<'loading' | 'ready' | 'missing' | 'failed' | 'deleting' | 'uncertain' | 'deleted'>('loading');
   readonly disabled = computed(() => this.state() !== 'ready' || this.auth.busy() || !this.current());
   readonly units = units;
+  readonly servings = new FormControl('', {
+    nonNullable: true,
+    validators: control => positive(control.value) ? null : { servings: true },
+  });
+  readonly selected = toSignal(this.servings.valueChanges.pipe(
+    filter(() => this.servings.valid), map(Number),
+  ), { initialValue: 1 });
+  readonly canIncrease = computed(() => positive(String(this.selected() + 1)));
+  readonly ingredients = computed(() => {
+    const item = this.recipe();
+    if (!item || this.selected() === item.servings) return item?.ingredients ?? [];
+    return item.ingredients.map(line => line.quantity === null ? line : {
+      ...line, quantity: formatQuantity(scaleQuantity(line.quantity, item.servings, this.selected())),
+    });
+  });
   readonly photo = storedPhoto(computed(() => {
     const item = this.recipe();
     return item?.hasImage && this.current() ? item.id : null;
@@ -58,6 +75,7 @@ export class RecipeDetails {
         next: item => {
           if (!this.matches(id)) return;
           if (item.id !== id) return this.state.set('failed');
+          this.servings.reset(String(item.servings));
           this.recipe.set(item);
           this.state.set('ready');
         },

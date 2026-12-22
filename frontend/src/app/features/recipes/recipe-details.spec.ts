@@ -246,3 +246,47 @@ it('clears a missing recipe after a favorite request', async () => {
   await vi.waitFor(() => expect(page.state()).toBe('missing'));
   expect(page.recipe()).toBeNull();
 });
+
+it('scales from the original, leaves special units alone and resets without a write', async () => {
+  await open();
+  const original = structuredClone(page.recipe());
+  page.servings.setValue('3');
+  expect(page.ingredients()[0].quantity).toBe('6.375');
+  page.servings.setValue('2');
+  harness.detectChanges();
+  expect(page.ingredients().map(line => line.quantity)).toEqual(['4.25', null, null]);
+  expect(page.recipe()).toEqual(original);
+  root().querySelector<HTMLButtonElement>('.reset')!.click();
+  expect(page.ingredients()).toEqual(item.ingredients);
+  expect(page.selected()).toBe(1);
+});
+
+it('keeps the last valid selection for malformed input and enforces both limits', async () => {
+  await open();
+  const buttons = root().querySelectorAll<HTMLButtonElement>('.adjust button');
+  expect(buttons[0].disabled).toBe(true);
+  buttons[1].click();
+  for (const value of ['', '01', '0', '-1', '0.5', '1e2', '2147483648']) {
+    page.servings.setValue(value);
+    harness.detectChanges();
+    expect(root().querySelector('#servings')?.getAttribute('aria-invalid')).toBe('true');
+    expect(page.selected()).toBe(2);
+  }
+  page.servings.setValue('2147483647');
+  harness.detectChanges();
+  expect(buttons[1].disabled).toBe(true);
+});
+
+it('keeps the adjustment across favorite updates and resets on another recipe', async () => {
+  await open();
+  page.servings.setValue('4');
+  page.favoriteChanged(5, true);
+  expect(page.selected()).toBe(4);
+  await harness.navigateByUrl('/app/recipes/6');
+  http.expectOne('/api/recipes/6').flush({ ...item, id: 6, servings: 3,
+    ingredients: [{ name: 'מלח', quantity: '1', unit: 'Pinch' }] });
+  harness.detectChanges();
+  expect(page.selected()).toBe(3);
+  page.servings.setValue('1');
+  expect(page.ingredients()[0].quantity).toBe('1/3');
+});
