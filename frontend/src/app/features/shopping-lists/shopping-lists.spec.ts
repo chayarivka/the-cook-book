@@ -214,3 +214,37 @@ it('keeps pending changes when switching directly between saved IDs is cancelled
   expect(page.name.value).toBe('טיוטה');
   expect(page.id()).toBe(3);
 });
+
+it.each(['rename', 'quantity-7', 'manual'])('restores focus to the recreated %s action after cancellation', async id => {
+  await saved();
+  const trigger = () => root().querySelector<HTMLButtonElement>('#open-' + id)!;
+  trigger().click();
+  harness.detectChanges();
+  root().querySelector<HTMLButtonElement>('.panel button.link')!.click();
+  harness.detectChanges();
+  await vi.waitFor(() => expect(document.activeElement === trigger()).toBe(true));
+});
+
+it('associates the rename error with the field and restores keyboard focus on Escape', async () => {
+  const page = await saved();
+  page.open('rename');
+  harness.detectChanges();
+  const input = root().querySelector<HTMLInputElement>('#list-name')!;
+  page.name.setValue('');
+  page.saveName();
+  harness.detectChanges();
+  expect(input.getAttribute('aria-invalid')).toBe('true');
+  expect(input.getAttribute('aria-describedby')).toBe('list-name-error');
+  expect(root().querySelector('#list-name-error')?.textContent).toContain(page.name.getError('message'));
+  input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+  harness.detectChanges();
+  expect(page.name.value).toBe(list.name);
+  await vi.waitFor(() => expect(document.activeElement?.id).toBe('open-rename'));
+});
+
+it('isolates saved timestamps in chronological display order', async () => {
+  await harness.navigateByUrl(path, SavedLists);
+  http.expectOne(api).flush([list]);
+  harness.detectChanges();
+  expect(root().querySelector('time[dir=ltr]')?.getAttribute('datetime')).toBe(version);
+});

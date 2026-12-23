@@ -62,6 +62,7 @@ ol li::marker { color: var(--chocolate); font: var(--bold) 1.625rem var(--headin
 #serving-info { margin-top: var(--space-sm); font-size: .9375rem; }
 
 .exports { margin-top: var(--gap); }
+.exports button:disabled { cursor: default; }
 @media print {
   .tools, .exports, .servings, .cover:not(:has(img)), .paper::before { display: none; }
   .spread { width: 100%; padding: 0; }

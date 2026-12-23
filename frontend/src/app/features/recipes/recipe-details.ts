@@ -81,7 +81,8 @@ export class RecipeDetails {
       const pictured = await this.pdf.download(
         { ...item, servings, ingredients: this.ingredients() }, this.cover()?.nativeElement, active,
       );
-      if (active() && item.hasImage && !pictured) this.exportNotice.set('הקובץ נוצר ללא התמונה שלא הייתה זמינה.');
+      if (active()) this.exportNotice.set(item.hasImage && !pictured
+        ? 'הקובץ נוצר ללא התמונה שלא הייתה זמינה.' : 'קובץ ה־PDF מוכן.');
     } catch {
       if (active()) this.exportNotice.set('יצירת הקובץ נכשלה. ניתן לבחור בהדפסה ולשמור כ־PDF.');
     } finally {

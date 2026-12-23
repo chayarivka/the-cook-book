@@ -27,11 +27,13 @@
       <button matButton="filled" (click)="resume()">בדקתי, המשך עריכה</button>
     </section>
   }
-  <fieldset [disabled]="busy() || !!recovery() || missing()">
+  <fieldset (keydown.escape)="panel() === 'rename' && closePanel()" [disabled]="busy() || !!recovery() || missing()">
     @if (draft() || panel() === 'rename') {
       <label for="list-name">שם הרשימה</label>
-      <input id="list-name" required [formControl]="name" dir="auto" [attr.aria-invalid]="name.touched && name.invalid">
-      @if (name.touched && name.invalid) { <small role="alert">{{ name.getError('message') }}</small> }
+      @let invalidName = name.touched && name.invalid;
+      <input id="list-name" required [formControl]="name" dir="auto" [attr.aria-invalid]="invalidName"
+        [attr.aria-describedby]="invalidName ? 'list-name-error' : null">
+      @if (invalidName) { <small id="list-name-error" role="alert">{{ name.getError('message') }}</small> }
     }
     @if (panel(); as mode) {
       <section class="panel">
@@ -57,10 +59,10 @@
     @if (draft() || saved()) {
       @if (!panel()) {
         <div class="actions">
-          <button matButton="filled" (click)="open('manual')">+ פריט ידני</button>
+          <button matButton="filled" id="open-manual" (click)="open('manual')">+ פריט ידני</button>
           @if (saved()) {
-            <button class="link" (click)="open('recipes')">הוספת מתכונים</button>
-            <button class="link" (click)="open('rename')">שינוי שם</button>
+            <button class="link" id="open-recipes" (click)="open('recipes')">הוספת מתכונים</button>
+            <button class="link" id="open-rename" (click)="open('rename')">שינוי שם</button>
           }
         </div>
       }
@@ -89,7 +91,7 @@
               @if (!panel() && !row.excluded) {
                 <div class="actions">
                   @if (row.quantity !== null) {
-                    <button class="link" [attr.aria-label]="'עריכת כמות ' + row.name" (click)="open('quantity',row)">כמות</button>
+                    <button class="link" [attr.aria-label]="'עריכת כמות ' + row.name" [id]="'open-quantity-' + row.id" (click)="open('quantity',row)">כמות</button>
                   }
                   @if (saved()) {
                     <button class="link" [attr.aria-label]="'הסרת ' + row.name" (click)="remove(row)">הסרה</button>

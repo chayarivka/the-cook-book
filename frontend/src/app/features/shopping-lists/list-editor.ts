@@ -101,7 +101,7 @@ export class ListEditor {
     this.recovery.set(null);
     this.candidates.set([]);
     this.name.reset();
-    this.closePanel();
+    this.closePanel(false);
   }
 
   private dirty() {
@@ -132,7 +132,11 @@ export class ListEditor {
     this.focus(panel === 'rename' ? '#list-name' : '.panel input, .panel button');
   }
 
-  closePanel() {
+  closePanel(restoreFocus = true) {
+    const panel = this.panel();
+    if (restoreFocus && panel) {
+      this.focus(this.editing ? '#open-quantity-' + this.editing.id : '#open-' + panel);
+    }
     this.panel.set(null);
     this.editing = undefined;
     this.line = ingredient();
@@ -246,7 +250,7 @@ export class ListEditor {
 
   start(items: Line[]) {
     this.rows.set(items.map(item => this.draftRow(item)));
-    this.closePanel();
+    this.closePanel(false);
     this.draft.set(true);
     this.focus('#list-name');
   }

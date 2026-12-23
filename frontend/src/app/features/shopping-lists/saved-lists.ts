@@ -26,9 +26,9 @@ import { ShoppingListsService, Summary } from './shopping-lists.service';
       } @else if (lists(); as rows) {
         <ul class="paper" role="list">
           @for (list of rows; track list.id) {
-            <li class="row">
+            <li class="row saved-list">
               <a class="action-link" [routerLink]="[list.id]"><bdi>{{ list.name }}</bdi></a>
-              <span>עדכון אחרון <bdi>{{ list.updatedAt | date:'dd/MM/yyyy HH:mm' }}</bdi></span>
+              <small>עדכון אחרון <time dir="ltr" [attr.datetime]="list.updatedAt">{{ list.updatedAt | date:'dd/MM/yyyy HH:mm' }}</time></small>
               <button class="link" [disabled]="busy()" [attr.aria-label]="'מחיקת רשימה ' + list.name"
                 (click)="remove(list)">מחיקה</button>
             </li>

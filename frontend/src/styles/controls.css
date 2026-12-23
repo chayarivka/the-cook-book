@@ -35,7 +35,8 @@ body [matButton]:disabled { cursor: wait; }
 header a, .action-link, button, body [matButton] { min-width: var(--control); min-height: var(--control); }
 header a, .action-link { display: inline-flex; align-items: center; justify-content: center; }
 body a.current { text-decoration: underline; text-underline-offset: var(--unit); }
-.on-dark [matButton] { --action: var(--cream); --paper: var(--olive); }
+.on-dark [matButton], [matButton].paper-action { --action: var(--cream); --paper: var(--olive); }
+[matButton].paper-action { --action-hover: var(--beige); }
 .on-dark .outlined { --action: transparent; --paper: var(--cream); border: 1px solid var(--gold); }
 
 /* Material renders suggestions outside the editor's scoped styles. */
