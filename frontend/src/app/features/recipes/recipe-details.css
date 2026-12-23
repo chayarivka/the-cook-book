@@ -60,3 +60,16 @@ ol li::marker { color: var(--chocolate); font: var(--bold) 1.625rem var(--headin
 .servings button:disabled { opacity: .55; cursor: default; }
 .adjust input { padding-inline: var(--unit); min-width: 0; text-align: center; font-weight: var(--bold); }
 #serving-info { margin-top: var(--space-sm); font-size: .9375rem; }
+
+.exports { margin-top: var(--gap); }
+@media print {
+  .tools, .exports, .servings, .cover:not(:has(img)), .paper::before { display: none; }
+  .spread { width: 100%; padding: 0; }
+  .columns { display: block; }
+  .cover { height: 50mm; }
+  .cover img { object-fit: contain; }
+  .paper { padding: 0; background: none; box-shadow: none; }
+  h1, h2 { break-after: avoid; }
+  li { break-inside: avoid; }
+  p, ul li { font-size: 12pt; }
+}

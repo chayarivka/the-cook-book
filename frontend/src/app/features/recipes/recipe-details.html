@@ -32,7 +32,7 @@
       <article>
         <div class="cover">
           @if (photo.remote(); as url) {
-            <img [src]="url" [alt]="item.name" decoding="async" (error)="photo.invalid()">
+            <img #cover [src]="url" [alt]="item.name" decoding="async" (error)="photo.invalid()">
           } @else if (photo.failed()) {
             <span>{{ labels.photoUnavailable }}</span>
             <button matButton="filled" (click)="back.focus(); photo.refresh()">{{ labels.retryPhoto }}</button>
@@ -46,8 +46,15 @@
         <header>
           <bdi class="category">{{ item.category.name }}</bdi>
           <h1><bdi>{{ item.name }}</bdi></h1>
-          <p dir="auto">{{ item.description }}</p>
-          <app-recipe-facts [recipe]="item" />
+          <p dir="auto">{{ description() }}</p>
+          <app-recipe-facts [recipe]="item" [servings]="selected()" />
+          <div class="exports flex flex-wrap items-center gap-2">
+            <button matButton="outlined" [disabled]="disabled() || exporting() || servings.invalid || photo.loading()"
+              (click)="download()">הורדת PDF</button>
+            <button matButton="text" [disabled]="disabled() || exporting() || servings.invalid"
+              (click)="print()">הדפסה</button>
+            <span role="status">{{ exporting() ? 'מכינים קובץ…' : exportNotice() }}</span>
+          </div>
         </header>
         <div class="columns">
           <section class="paper">
@@ -92,8 +99,8 @@
           <section>
             <h2>אופן ההכנה</h2>
             <ol>
-              @for (step of item.steps; track $index) {
-                <li><p dir="auto">{{ step.instruction }}</p></li>
+              @for (step of instructions(); track $index) {
+                <li><p dir="auto">{{ step }}</p></li>
               }
             </ol>
           </section>

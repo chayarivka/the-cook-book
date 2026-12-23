@@ -11,3 +11,8 @@
   --breakpoint-sm: 40rem;
   --breakpoint-lg: 64rem;
 }
+
+@media print {
+  app-root:has(.exports), app-root:has(.exports) main { display: block; }
+  app-root:has(.exports) :is(app-header, app-footer, .skip) { display: none; }
+}

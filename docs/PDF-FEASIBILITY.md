@@ -100,3 +100,9 @@ counters through window.print. Windows instructions, other browsers, real print
 dialogs, physical output, screen readers, tagged PDF, arbitrary Unicode including
 vowel marks, extreme unbroken strings, corrupt images, private uploads and
 production performance remain unverified. No servings calculation was tested.
+
+## T28 · Canvas export
+
+T28 resolves the earlier direct-download decision. Chromium shapes Hebrew on one reusable 1680 × 2376 canvas (about 203 dpi on A4, 15.2 MiB RGBA). Directional isolates protect measurements. Wrapping uses measured lines and splits oversized words at grapheme boundaries. Steps can continue across pages. jsPDF 4.2.1 (MIT) packages JPEG pages without laying out text. The frontend audit reported zero known vulnerabilities at evaluation. Optional HTML/SVG conversion modules are unused.
+
+The UTF-8 synthetic probe produced a 272 kB mixed page and a 1.55 MB four-page long recipe. Sampled JS heap after long serialization was about 12.3 MB, excluding native graphics and browser overhead. These samples are not peak-memory guarantees. The service limits retained JPEG payload to 12 MiB and offers explicit print recovery on failure. Raster pages lose selection and document semantics. Browser print remains available for text. Chromium viewport tests and Poppler raster inspection do not establish physical printer or native mobile compatibility.

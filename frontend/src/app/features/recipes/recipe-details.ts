@@ -1,4 +1,4 @@
-import { Component, computed, effect, inject, signal } from '@angular/core';
+import { Component, computed, effect, ElementRef, inject, signal, viewChild } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { MatDialog } from '@angular/material/dialog';
@@ -11,6 +11,7 @@ import { confirmDelete } from '../../shared/confirm-delete';
 import { UiState } from '../../shared/ui-state/ui-state';
 import { positive } from './positive';
 import { FavoriteButton } from './favorite-button';
+import { isolateMeasurements, RecipePdfService } from './recipe-pdf.service';
 import { RecipeFacts } from './recipe-facts';
 import { storedPhoto } from './recipe-photo';
 import { Detail, recipeLabels, RecipesService, units } from './recipes.service';
@@ -36,6 +37,8 @@ export class RecipeDetails {
   readonly state = signal<'loading' | 'ready' | 'missing' | 'failed' | 'deleting' | 'uncertain' | 'deleted'>('loading');
   readonly disabled = computed(() => this.state() !== 'ready' || this.auth.busy() || !this.current());
   readonly units = units;
+  readonly instructions = computed(() => this.recipe()?.steps.map(step => isolateMeasurements(step.instruction)));
+  readonly description = computed(() => isolateMeasurements(this.recipe()?.description ?? ''));
   readonly servings = new FormControl('', {
     nonNullable: true,
     validators: control => positive(control.value) ? null : { servings: true },
@@ -56,10 +59,42 @@ export class RecipeDetails {
     return item?.hasImage && this.current() ? item.id : null;
   }));
 
+  private readonly pdf = inject(RecipePdfService);
+  private readonly cover = viewChild<ElementRef<HTMLImageElement>>('cover');
+  readonly exporting = signal(false);
+  readonly exportNotice = signal('');
+
+  async download() {
+    const item = this.recipe();
+    if (!item || this.exporting() || this.disabled() || this.servings.invalid || this.photo.loading()) return;
+    const scope = this.requests;
+    const servings = this.selected();
+    const active = () => !scope.closed && this.matches(item.id) && !this.disabled()
+      && this.servings.valid && this.selected() === servings;
+    this.exporting.set(true);
+    this.exportNotice.set('');
+    try {
+      const pictured = await this.pdf.download(
+        { ...item, servings, ingredients: this.ingredients() }, this.cover()?.nativeElement, active,
+      );
+      if (active() && item.hasImage && !pictured) this.exportNotice.set('הקובץ נוצר ללא התמונה שלא הייתה זמינה.');
+    } catch {
+      if (active()) this.exportNotice.set('יצירת הקובץ נכשלה. ניתן לבחור בהדפסה ולשמור כ־PDF.');
+    } finally {
+      if (!scope.closed) this.exporting.set(false);
+    }
+  }
+
+  print() {
+    if (!this.disabled() && this.servings.valid && !this.exporting()) window.print();
+  }
+
   constructor() {
     effect(cleanup => {
       const key = this.key();
       this.attempt();
+      this.exporting.set(false);
+      this.exportNotice.set('');
       this.recipe.set(null);
       if (!this.current() || !key || !positive(key)) return this.state.set('missing');
       const id = Number(key);
