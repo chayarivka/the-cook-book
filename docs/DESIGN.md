@@ -3,7 +3,7 @@ Brand: THE COOK BOOK (three words); slogan “לכל מתכון יש סיפור�
 
 Palette: chocolate #3D2418, deep olive #454C32, sage #879174, antique gold #C3A477, beige #E8D9C4, cream #FBF7EF. Central design tokens/CSS variables. Warm luxury culinary editorial aesthetic, elegant typography, consistent spacing and icons, restrained animation. Hebrew RTL, responsive and accessible, food-only imagery without people. Use properly licensed images or user uploads. Header/footer olive; landing chocolate/olive; catalog, forms and shopping lists light cream/beige with sage accents. Buttons olive, gold dividers. Use Angular Material selectively for functional controls without overriding visual identity.
 
-Recipe detail: dark chocolate editorial background, wide food image, title and metadata, cream notebook-style ingredients card with horizontal ruled lines, margin line, binding holes, subtle shadow and olive motif; readable text and serving control. Instructions in separate column with numbered gold steps, stack on narrow screens. Favorite, edit/delete, shopping and PDF actions. Notebook effect implemented with CSS, not a static background image. Shared recipe cards, buttons, form controls, dialogs, loading/empty/error/success states. Confirm deletion. PDF reflects brand and readable Hebrew. Final polish after functional implementation; minor design changes allowed with approval. Additional imagery and final logo artwork remain to be selected.
+Recipe detail: light sage editorial background with chocolate accents, wide food image, title and metadata, cream notebook-style ingredients card with horizontal ruled lines, margin line, binding holes, subtle shadow and olive motif; readable text and serving control. Instructions in separate column with numbered gold steps, stack on narrow screens. Favorite, edit/delete, shopping and PDF actions. Notebook effect implemented with CSS, not a static background image. Shared recipe cards, buttons, form controls, dialogs, loading/empty/error/success states. Confirm deletion. PDF reflects brand and readable Hebrew. Final polish after functional implementation; minor design changes allowed with approval. Additional imagery and final logo artwork remain to be selected.
 
 ## Shared UI foundations (T10)
 
@@ -28,3 +28,10 @@ Recipe detail: dark chocolate editorial background, wide food image, title and m
   Use UiState for loading, empty, success and error messages. Include meaningful
   Hebrew text for every state. Keep specific field errors next to the input,
   linked by aria-describedby. Keep email and password input direction LTR.
+
+## T29 · Keyboard and mobile polish
+
+- Align saved lists to the top. Keep the cream notebook and gold edge. Isolate the date and time together left-to-right within Hebrew metadata.
+- Keep the shared 3rem minimum control size. On narrow screens, give manual entry a full row and pair secondary actions in RTL order.
+- On panel cancellation, restore focus to the initiating action, including the original quantity row. Escape cancels rename. Associate visible list-name errors with the field.
+- Keep recipe details on light sage. Use the olive primary action for PDF download and a cream secondary action for printing. Announce preparation, readiness and image or export failures in the same live region.

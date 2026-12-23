@@ -49,11 +49,11 @@
           <p dir="auto">{{ description() }}</p>
           <app-recipe-facts [recipe]="item" [servings]="selected()" />
           <div class="exports flex flex-wrap items-center gap-2">
-            <button matButton="outlined" [disabled]="disabled() || exporting() || servings.invalid || photo.loading()"
+            <button matButton="filled" [disabled]="disabled() || exporting() || servings.invalid || photo.loading()"
               (click)="download()">הורדת PDF</button>
-            <button matButton="text" [disabled]="disabled() || exporting() || servings.invalid"
+            <button matButton="filled" class="paper-action" [disabled]="disabled() || exporting() || servings.invalid"
               (click)="print()">הדפסה</button>
-            <span role="status">{{ exporting() ? 'מכינים קובץ…' : exportNotice() }}</span>
+            <span role="status" aria-atomic="true">{{ exporting() ? 'מכינים קובץ…' : exportNotice() }}</span>
           </div>
         </header>
         <div class="columns">

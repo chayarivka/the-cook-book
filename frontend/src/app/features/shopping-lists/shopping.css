@@ -1,7 +1,7 @@
 :host { display: block; overflow-wrap: anywhere; }
 :host:not(app-recipe-selector) {
   width: min(52rem, 100% - 2 * var(--gutter));
-  margin: auto;
+  margin-inline: auto;
   padding-block: var(--space-lg) 4rem;
 }
 h1 { font-size: clamp(2.1rem, 5vw, 3rem); }
@@ -13,7 +13,7 @@ fieldset, ul { border: 0; padding: 0; margin: 0; min-width: 0; list-style: none;
 .row { justify-content: space-between; }
 .actions { margin-block: var(--space-sm); }
 .link { background: transparent; color: var(--olive); text-decoration: underline; text-underline-offset: .25em;
-  font: inherit; cursor: pointer; padding-inline: var(--space-sm); border: 0; }
+  font: inherit; cursor: pointer; padding-inline: var(--space-md); border: 0; }
 button:disabled { opacity: .65; cursor: default; }
 .panel, .paper {
   padding: clamp(.875rem, 3vw, 2rem);
@@ -31,12 +31,23 @@ li.row { border-bottom: 1px solid #87917470; padding-block: var(--space-sm); }
 .check span { min-width: 0; }
 .check small { display: block; color: var(--olive); font-weight: 400; }
 .done bdi, .done strong { text-decoration: line-through; color: var(--olive); }
+time { white-space: nowrap; }
+.saved-list small { color: var(--olive); margin: 0; }
 .count input { width: 8rem; margin: 0; }
 progress { accent-color: var(--olive); max-width: 100%; }
 .choices { max-height: 45svh; overflow: auto; padding-inline: var(--space-sm); margin-bottom: var(--gap); }
 @media (max-width: 32rem) {
   li.row { gap: var(--unit); }
   .shopping-item .check { flex-basis: 100%; }
-  .shopping-item .actions { margin-inline-start: 2.35rem; }
+  fieldset > .actions, .shopping-item .actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: var(--unit);
+  }
+  fieldset > .actions > :first-child { grid-column: 1 / -1; }
+  .saved-list { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+  .saved-list .action-link { justify-self: start; max-width: 100%; }
+  .saved-list button { grid-column: 2; grid-row: 1 / 3; }
   li .actions { margin-block: 0; }
 }

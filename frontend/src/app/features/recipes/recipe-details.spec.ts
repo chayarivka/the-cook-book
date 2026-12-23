@@ -347,3 +347,17 @@ it.each(['servings', 'recipe', 'route'])('cancels a pending PDF after changing %
   expect(active()).toBe(false);
   await pending;
 });
+
+it('disables both export controls while preparing a PDF and announces readiness', async () => {
+  await open();
+  vi.spyOn(RecipePdfService.prototype, 'download').mockResolvedValue(false);
+  const pending = page.download();
+  harness.detectChanges();
+  const status = root().querySelector('.exports [role=status]')!;
+  expect(status.textContent).toContain('מכינים');
+  expect(root().querySelectorAll('.exports button:disabled')).toHaveLength(2);
+  await pending;
+  harness.detectChanges();
+  expect(status.textContent).toContain('מוכן');
+  expect(root().querySelectorAll('.exports button:disabled')).toHaveLength(0);
+});
