@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { appConfig } from '../../app.config';
 import { AuthService } from '../../core/auth/auth.service';
 import { RecipeDetails } from './recipe-details';
+import { pdfLines, RecipePdfService } from './recipe-pdf.service';
 import { Detail } from './recipes.service';
 
 const path = '/app/recipes/5';
@@ -289,4 +290,60 @@ it('keeps the adjustment across favorite updates and resets on another recipe', 
   expect(page.selected()).toBe(3);
   page.servings.setValue('1');
   expect(page.ingredients()[0].quantity).toBe('1/3');
+});
+
+it('preserves explicit breaks, mixed measurements and graphemes when wrapping PDF text', () => {
+  expect(pdfLines('קמח 1 1/3 כוס\n200 g', () => true))
+    .toEqual(['קמח \u20661\u00a01/3\u2069 כוס', '\u2066200\u00a0g\u2069']);
+  expect(pdfLines('אבאב\n\nאֶב', line => line.length <= 2)).toEqual(['אב', 'אב', '', 'אֶ', 'ב']);
+});
+
+it('exports the visible quantities once and invalidates pending work on session expiry', async () => {
+  await open();
+  const download = vi.spyOn(RecipePdfService.prototype, 'download').mockResolvedValue(false);
+  page.servings.setValue('0');
+  await page.download();
+  expect(download).not.toHaveBeenCalled();
+  page.servings.setValue('2');
+  const pending = page.download();
+  void page.download();
+  expect(download).toHaveBeenCalledTimes(1);
+  const [snapshot, image, active] = download.mock.calls[0];
+  expect(image).toBeUndefined();
+  expect(snapshot.servings).toBe(2);
+  expect(snapshot.ingredients.map(line => line.quantity)).toEqual(['4.25', null, null]);
+  expect(active()).toBe(true);
+  auth.expire('abc');
+  expect(active()).toBe(false);
+  await pending;
+});
+
+it('offers explicit print recovery without automatically printing after export failure', async () => {
+  await open();
+  vi.spyOn(RecipePdfService.prototype, 'download').mockRejectedValue(new Error());
+  const print = vi.spyOn(window, 'print').mockImplementation(() => {});
+  await page.download();
+  expect(page.exportNotice()).toContain('הדפסה');
+  expect(print).not.toHaveBeenCalled();
+  page.print();
+  expect(print).toHaveBeenCalledOnce();
+});
+
+it.each(['servings', 'recipe', 'route'])('cancels a pending PDF after changing %s', async change => {
+  await open();
+  const download = vi.spyOn(RecipePdfService.prototype, 'download').mockResolvedValue(false);
+  const pending = page.download();
+  const active = download.mock.calls[0][2];
+  expect(active()).toBe(true);
+  if (change === 'servings') {
+    page.servings.setValue('2');
+    page.servings.setValue('1');
+  } else if (change === 'recipe') {
+    page.recipe.set({ ...item, name: 'עדכון' });
+  } else {
+    await harness.navigateByUrl('/app/recipes/6', RecipeDetails);
+    http.expectOne('/api/recipes/6').flush({ ...item, id: 6 });
+  }
+  expect(active()).toBe(false);
+  await pending;
 });

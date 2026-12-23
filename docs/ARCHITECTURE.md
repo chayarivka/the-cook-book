@@ -565,3 +565,9 @@ If creation was uncertain, show saved lists for inspection in a separate
 tab. Names can repeat and the API has no creation idempotency key, so the
 client cannot reliably infer a match. For uncertain list deletion refresh
 the index. Never automatically replay a write.
+
+## T28 · Recipe export
+
+RecipeDetails snapshots the selected serving count and T24 display lines. RecipeFacts shares the localized metadata. RecipePdfService draws text with local fonts and the browser's bidi engine, using dynamically imported jsPDF for A4 output. The renderer uses the existing private image element. Failed images are omitted with a notice. No recipe data goes to an export server. The route subscription, session, recipe and serving selection must remain current through encoding and download. Export releases its canvas and temporary download URL. The existing photo lifecycle owns the source URL. Downloaded files remain on the user's device after logout.
+
+The direct PDF contains raster pages. For selectable text or generation failures, use the separate print action. Print styles suppress navigation and controls while preserving selected quantities. See [T28 feasibility](PDF-FEASIBILITY.md#t28--canvas-export).
