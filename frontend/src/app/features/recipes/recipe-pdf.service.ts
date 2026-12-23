@@ -95,24 +95,30 @@ export class RecipePdfService {
       pdf.addImage(jpeg, 'JPEG', 0, 0, 210, 297, String(page));
     }
 
+    const gap = 12;
+    const lineHeight = 56;
     async function write(text: string, title = false, step?: number) {
       const font = title ? heading : body;
-      const height = title ? 78 : 56;
+      const height = title ? 78 : lineHeight;
       const gutter = step ? 110 : 0;
       ctx.font = font;
       const lines = pdfLines(text, line => ctx.measureText(line).width <= width - gutter);
       for (const [index, line] of lines.entries()) {
-        if (y + height + (title && index === lines.length - 1 ? 56 : 0) > 2250) {
+        const reserve = title && index === lines.length - 1 ? gap + lineHeight : 0;
+        const newPage = y + height + reserve > 2250;
+        if (newPage) {
           await finish();
           begin();
         }
         ctx.font = font;
         ctx.fillStyle = token(title || step ? 'olive' : 'chocolate');
-        if (step && !index) ctx.fillText(String(step), right, y + height / 2, gutter - 12);
+        if (step && (!index || newPage)) {
+          ctx.fillText(String(step), right, y + height / 2, gutter - gap);
+        }
         ctx.fillText(line, right - gutter, y + height / 2);
         y += height;
       }
-      y += 12;
+      y += gap;
     }
 
     try {
@@ -142,11 +148,14 @@ export class RecipePdfService {
       for (const [index, step] of item.steps.entries()) await write(step.instruction, false, index + 1);
       await finish();
       check();
-      const url = URL.createObjectURL(pdf.output('blob'));
+      const blob = pdf.output('blob');
+      check();
+      const url = URL.createObjectURL(blob);
       try {
         const link = document.createElement('a');
         link.href = url;
         link.download = 'recipe-' + item.id + '.pdf';
+        check();
         link.click();
       } finally {
         setTimeout(() => URL.revokeObjectURL(url), 1000);

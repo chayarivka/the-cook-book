@@ -69,7 +69,11 @@ export class RecipeDetails {
     if (!item || this.exporting() || this.disabled() || this.servings.invalid || this.photo.loading()) return;
     const scope = this.requests;
     const servings = this.selected();
-    const active = () => !scope.closed && this.matches(item.id) && !this.disabled()
+    let changed = false;
+    const selection = this.servings.valueChanges.subscribe(() => changed = true);
+    scope.add(selection);
+    const active = () => !scope.closed && !this.router.currentNavigation() && this.matches(item.id)
+      && this.recipe() === item && !this.disabled() && !changed
       && this.servings.valid && this.selected() === servings;
     this.exporting.set(true);
     this.exportNotice.set('');
@@ -81,6 +85,7 @@ export class RecipeDetails {
     } catch {
       if (active()) this.exportNotice.set('יצירת הקובץ נכשלה. ניתן לבחור בהדפסה ולשמור כ־PDF.');
     } finally {
+      selection.unsubscribe();
       if (!scope.closed) this.exporting.set(false);
     }
   }

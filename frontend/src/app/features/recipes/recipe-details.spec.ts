@@ -328,3 +328,22 @@ it('offers explicit print recovery without automatically printing after export f
   page.print();
   expect(print).toHaveBeenCalledOnce();
 });
+
+it.each(['servings', 'recipe', 'route'])('cancels a pending PDF after changing %s', async change => {
+  await open();
+  const download = vi.spyOn(RecipePdfService.prototype, 'download').mockResolvedValue(false);
+  const pending = page.download();
+  const active = download.mock.calls[0][2];
+  expect(active()).toBe(true);
+  if (change === 'servings') {
+    page.servings.setValue('2');
+    page.servings.setValue('1');
+  } else if (change === 'recipe') {
+    page.recipe.set({ ...item, name: 'עדכון' });
+  } else {
+    await harness.navigateByUrl('/app/recipes/6', RecipeDetails);
+    http.expectOne('/api/recipes/6').flush({ ...item, id: 6 });
+  }
+  expect(active()).toBe(false);
+  await pending;
+});
