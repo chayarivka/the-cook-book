@@ -1,7 +1,7 @@
 import { testAuth } from "./testAuth.js";
 import express from "express";
 import request from "supertest";
-import { it } from "vitest";
+import { expect, it } from "vitest";
 import { createApp } from "../src/app.js";
 import { errorHandler } from "../src/middlewares/errorHandler.js";
 
@@ -25,4 +25,16 @@ it("hides internal error details from clients", async () => {
   failingApp.use(errorHandler);
 
   await request(failingApp).get("/").expect(500, { error: "Internal server error" });
+});
+
+it.each([200, 403])("sets API security headers before origin checks (%i)", async status => {
+  const call = request(app).get("/api/health");
+  if (status === 403) call.set("Origin", "https://untrusted.example");
+  const { headers } = await call.expect(status);
+  expect(headers["x-powered-by"]).toBeUndefined();
+  expect(headers["cache-control"]).toBe("no-store");
+  expect(headers["x-content-type-options"]).toBe("nosniff");
+  expect(headers["x-frame-options"]).toBe("DENY");
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'");
+  expect(headers["referrer-policy"]).toBe("no-referrer");
 });

@@ -1,5 +1,5 @@
 # Architecture
-Single Git repository: frontend/ (Angular TypeScript), backend/ (Node.js Express TypeScript), docs/, root AGENTS.md, README.md, .gitignore. Angular standalone feature-based architecture: core, shared, layout, features/{landing,auth,dashboard,recipes,categories,favorites,shopping-lists,profile}; lazy routes, Signals, Reactive Forms, guards, interceptors, HttpClient/RxJS; no NgRx. Tailwind CSS and selected Angular Material controls. Backend src/{controllers,services,repositories,routes,middlewares,validators,types,config,utils}, app.ts, server.ts; prisma/, uploads/, tests/, .env.example. Controllers handle HTTP, services business logic, repositories data access. Prisma PostgreSQL, transactions for multi-record writes. Zod, Helmet, cors, Sharp, express-rate-limit, dotenv, bcrypt, Vitest, Supertest. Choose compatible versions at setup.
+Single Git repository: frontend/ (Angular TypeScript), backend/ (Node.js Express TypeScript), docs/, root AGENTS.md, README.md, .gitignore. Angular standalone feature-based architecture: core, shared, layout, features/{landing,auth,dashboard,recipes,categories,favorites,shopping-lists,profile}; lazy routes, Signals, Reactive Forms, guards, interceptors, HttpClient/RxJS; no NgRx. Tailwind CSS and selected Angular Material controls. Backend src/{controllers,services,repositories,routes,middlewares,validators,types,config,utils}, app.ts, server.ts; prisma/, uploads/, tests/, .env.example. Controllers handle HTTP, services business logic, repositories data access. Prisma PostgreSQL, transactions for multi-record writes. Zod, Express security headers, cors, Sharp, express-rate-limit, dotenv, bcrypt, Vitest, Supertest. Choose compatible versions at setup.
 
 ## Schema (logical names, see [Prisma models](../backend/prisma/schema.prisma))
 All IDs Int primary keys. FK relationships as indicated.
@@ -107,6 +107,11 @@ The server checks the revocation table and loads current public user fields
 on every authenticated request. Logout persists the jti before clearing the
 cookie. A database failure denies access with 503. Successful logouts initiate
 best-effort expired-row cleanup at most once per hour per process.
+
+Registration counts all attempts that pass Origin checks, including successes,
+before JSON parsing or bcrypt. It allows 20 attempts per IP per 15 minutes,
+then returns 429 with Retry-After. Its process-local counter is independent
+of login and uses the same IP normalization and proxy policy.
 
 Login allows 20 failures per IP and five per IP plus normalized email in
 15 minutes. In-flight requests count until success. Keys use an ephemeral
@@ -571,3 +576,63 @@ the index. Never automatically replay a write.
 RecipeDetails snapshots the selected serving count and T24 display lines. RecipeFacts shares the localized metadata. RecipePdfService draws text with local fonts and the browser's bidi engine, using dynamically imported jsPDF for A4 output. The renderer uses the existing private image element. Failed images are omitted with a notice. No recipe data goes to an export server. The route subscription, session, recipe and serving selection must remain current through encoding and download. Export releases its canvas and temporary download URL. The existing photo lifecycle owns the source URL. Downloaded files remain on the user's device after logout.
 
 The direct PDF contains raster pages. For selectable text or generation failures, use the separate print action. Print styles suppress navigation and controls while preserving selected quantities. See [T28 feasibility](PDF-FEASIBILITY.md#t28--canvas-export).
+
+## T30 · System and security verification
+
+Base `ea10c89`, Linux, Node 24.22.3, PostgreSQL 17.12. Each full suite ran once.
+Backend unit tests passed 120/120, PostgreSQL integration tests 193/193 and
+Angular tests 227/227 (540 total). Both typechecks and builds passed. The
+existing pg concurrent-query deprecation and optional jsPDF CommonJS build
+warnings remain.
+
+A fresh loopback-only cluster held separate cookbook_test (integration) and
+cookbook (browser) databases. Both destinations and the cluster directory
+were checked before applying the three committed migrations. Prisma's engine
+checksum download returned HTTP 403, so psql applied the SQL in order with
+error-stop and one transaction per migration. No checksum bypass was used.
+This verifies the SQL, not Prisma deployment or migration history. The app
+used disposable secrets and a private external image directory (0700).
+
+Chromium 156 used the production frontend with the local proxy and real
+Express API. Registration, login, profile rename, password change, rejection
+of a second old session and fresh login passed. The recipe fixture and WebP
+upload used the API. A temporary browser script initially expected a redirect
+after edit. Checking the actual inline success state instead confirmed the
+edit. Ingredient search, favorite persistence, serving adjustment and PDF
+download passed. At 360px, preview, save, purchase, quantity edit and reload
+passed. Deleting the recipe preserved the saved snapshot. A second account
+received 404 for the private recipe, image and list.
+
+The auth integration tests now check credentialed origin and CSRF header
+exposure on session restoration in development and production modes, and
+absence of permission headers on denied preflight. Existing tests cover
+production cookie flags, strict origin and secret validation, revocation,
+CSRF, ownership, malformed inputs and private uploads. Git checks confirmed
+ignored local environment files and uploads, with empty signing secrets in
+the tracked example. Express sets no-store, nosniff, DENY framing, no-referrer and a restrictive
+API-only CSP before Origin checks. Production adds one-year HSTS without
+subdomain coverage. Image responses retain their private caching policy.
+No live TLS or proxy deployment was tested. Verify HTTPS termination,
+forwarded headers and the separate frontend document policy before release.
+
+After the final header and registration changes, 68 focused backend tests
+and three Angular auth-form tests passed. Both typechecks and builds passed.
+The production-mode Express probe confirmed the headers and disabled proxy
+trust. A forwarded address did not bypass the registration quota.
+
+### Outstanding decisions and pre-deployment requirements
+
+- **Resolve [#35](https://github.com/chayarivka/the-cook-book/issues/35) before deployment.**
+  The frontend audit reported zero findings. Backend audit reported two high
+  entries for one advisory, GHSA-f763-mv98-7rv9, affecting mysql2 3.24.4
+  through Prisma 7.10.1. The project uses PostgreSQL only. Keep remediation
+  separate and recheck compatibility and audits. The scoped Effect 3.22.1
+  override was confirmed unchanged.
+- Registration returns 201 for a new address and 409 for an existing one.
+  This discloses account membership even if the UI message changes. The
+  independent registration quota reduces volume but cannot prevent individual
+  lookups. Changing the 201/409 behavior requires separate owner approval.
+- Native Windows remains unverified. Follow the consolidated Windows review
+  above, including Prisma generation, validation, migration deployment/status
+  on a disposable database, Sharp, private ACLs and hard links. Linux tests
+  do not establish Windows filesystem behavior or owner visual approval.

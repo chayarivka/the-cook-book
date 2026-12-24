@@ -20,7 +20,14 @@ export function createApp(db: PrismaClient | undefined, cost: number, config: Au
   app.disable("x-powered-by");
 
   app.use("/api", (_req, res, next) => {
-    res.set("Cache-Control", "no-store");
+    res.set({
+      "Cache-Control": "no-store",
+      "X-Content-Type-Options": "nosniff",
+      "X-Frame-Options": "DENY",
+      "Content-Security-Policy": "default-src 'none'; frame-ancestors 'none'; base-uri 'none'",
+      "Referrer-Policy": "no-referrer",
+    });
+    if (config.cookie.secure) res.set("Strict-Transport-Security", "max-age=31536000");
     next();
   }, requireOrigin(config), cors({
     origin: config.origins,

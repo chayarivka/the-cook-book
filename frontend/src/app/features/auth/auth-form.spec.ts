@@ -58,3 +58,13 @@ it('handles invalid login in place, then opens the protected page', async () => 
   expect(TestBed.inject(Router).url).toBe('/app');
   http.expectOne('/api/dashboard').flush(emptyDashboard);
 });
+
+it('reports a registration limit without redirecting or retrying', async () => {
+  const form = await harness.navigateByUrl('/register', AuthForm);
+  form.form.setValue({ fullName: user.fullName, email: user.email, password });
+  const pending = form.submit();
+  http.expectOne('/api/auth/register').flush({}, { status: 429, statusText: 'Too Many Requests' });
+  await pending;
+  expect(form.error()).toContain('נסו שוב מאוחר יותר');
+  expect(TestBed.inject(Router).url).toBe('/register');
+});

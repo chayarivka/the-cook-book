@@ -2,7 +2,7 @@ import { createHmac, randomBytes } from "node:crypto";
 import { ipKeyGenerator, rateLimit } from "express-rate-limit";
 import type { Request } from "express";
 
-export function loginLimits() {
+export function authLimits() {
   const key = randomBytes(32);
   const ip = (req: Request) => ipKeyGenerator(req.ip ?? req.socket.remoteAddress ?? "unknown");
   const options = {
@@ -12,8 +12,12 @@ export function loginLimits() {
     standardHeaders: "draft-8" as const,
     message: { error: "Too many login attempts" },
   };
+  const ipOptions = { ...options, limit: 20, keyGenerator: ip };
   return {
-    byIp: rateLimit({ ...options, limit: 20, keyGenerator: ip }),
+    registration: rateLimit({
+      ...ipOptions, skipSuccessfulRequests: false, message: { error: "Too many registration attempts" },
+    }),
+    byIp: rateLimit(ipOptions),
     byAccount: rateLimit({
       ...options, limit: 5,
       keyGenerator: req => createHmac("sha256", key)

@@ -95,6 +95,12 @@ it.each([false, true])("sets and clears host-only cookies, production=%s", async
     }));
   }
   const { header, cookie, token, csrf } = await session(from);
+  const restored = await me(cookie).set("Origin", from).expect(200);
+  expect(restored.headers["access-control-allow-origin"]).toBe(from);
+  expect(restored.headers["access-control-allow-credentials"]).toBe("true");
+  expect(restored.headers["access-control-expose-headers"]).toContain("X-CSRF-Token");
+  expect(restored.headers["x-csrf-token"] === csrf).toBe(true);
+  expect(restored.headers["strict-transport-security"]).toBe(production ? "max-age=31536000" : undefined);
   const claims = decodeJwt(token);
   expect(claims.exp! - claims.iat!).toBe(7200);
   expect(Object.keys(claims).sort()).toEqual(["aud", "exp", "iat", "iss", "jti", "sessionVersion", "sub"]);
@@ -117,6 +123,10 @@ it("requires origin for writes, allows same-origin GET without Origin and restri
     await request(app).post("/api/auth/" + path).send({}).expect(403);
   }
   await login(email, password, "https://untrusted.example").expect(403);
+  const denied = await request(app).options("/api/auth/logout").set("Origin", "https://untrusted.example")
+    .set("Access-Control-Request-Method", "POST").expect(403);
+  expect(denied.headers["access-control-allow-origin"]).toBeUndefined();
+  expect(denied.headers["access-control-allow-credentials"]).toBeUndefined();
   const preflight = await request(app).options("/api/auth/logout").set("Origin", origin)
     .set("Access-Control-Request-Method", "POST").expect(204);
   expect(preflight.headers["access-control-allow-origin"]).toBe(origin);
