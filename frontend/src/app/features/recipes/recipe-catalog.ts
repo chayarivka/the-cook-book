@@ -33,6 +33,12 @@ export class RecipeCatalog {
     q: '', categoryId: '', foodType: '' as keyof typeof foods | '',
     maxPreparationTime: '', sort: 'recent' as NonNullable<RecipeQuery['sort']>,
   });
+  readonly advancedSummary = computed(() => {
+    const { foodType, maxPreparationTime } = this.request().params;
+    return [foodType && foods[foodType], maxPreparationTime && this.state() !== 'invalid' && `עד ${maxPreparationTime} דקות`]
+      .filter(Boolean).join(' · ');
+  });
+
   readonly foodOptions = Object.entries(foods);
   readonly categories = signal<Category[]>([]);
   readonly categoryError = signal(false);

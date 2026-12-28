@@ -337,3 +337,26 @@ it('ignores an expired session response and clears private favorite data', async
   expect(page.recipes()).toEqual([]);
   expect(harness.routeNativeElement!.textContent?.trim()).toBe('');
 });
+
+it('filters by category radio and keeps collapsed filters visible until reset', async () => {
+  const page = await catalog();
+  http.expectOne(categoryUrl).flush([summary.category]);
+  harness.detectChanges();
+  const root = harness.routeNativeElement!;
+  const radios = root.querySelectorAll<HTMLInputElement>('[type=radio]');
+  expect(radios[0].checked).toBe(true);
+  radios[1].click();
+  harness.detectChanges();
+  http.expectOne(api + '?categoryId=3').flush([summary]);
+  page.filters.patchValue({ maxPreparationTime: '25', foodType: 'Dairy' });
+  harness.detectChanges();
+  http.expectOne(r => r.url === api && r.params.get('categoryId') === '3').flush([]);
+  harness.detectChanges();
+  expect(root.querySelector('details')?.open).toBe(false);
+  expect(root.querySelector('summary')?.textContent).toContain('חלבי · עד 25 דקות');
+  root.querySelector<HTMLButtonElement>('.summary button')!.click();
+  harness.detectChanges();
+  http.expectOne(api).flush([summary]);
+  expect(radios[0].checked).toBe(true);
+  expect(root.querySelector('summary strong')).toBeNull();
+});
