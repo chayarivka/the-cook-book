@@ -33,6 +33,16 @@ export async function mutate<T>(operation: Promise<T>) {
   }
 }
 
+export async function saveRecipe(tx: Prisma.TransactionClient, session: Session, input: RecipeInput, id?: number) {
+  const { ingredients, steps, ...metadata } = input;
+  await categories.find(tx, session, metadata.categoryId);
+  const parent = await recipes.saveParent(tx, session, id, metadata);
+  const resolved = await resolveIngredients(tx, session, ingredients.map(line => line.name));
+  if (id !== undefined) await recipes.clearChildren(tx, session, id);
+  await recipes.insertChildren(tx, session, parent.id, input, resolved);
+  return parent;
+}
+
 export function recipeService(db: PrismaClient | undefined, storage?: ImageStorageService) {
   function client() {
     if (!db) throw new AuthUnavailable();
@@ -41,12 +51,7 @@ export function recipeService(db: PrismaClient | undefined, storage?: ImageStora
 
   function save(session: Session, input: RecipeInput, id?: number) {
     return mutate(client().$transaction(async tx => {
-      const { ingredients, steps, ...metadata } = input;
-      await categories.find(tx, session, metadata.categoryId);
-      const parent = await recipes.saveParent(tx, session, id, metadata);
-      const resolved = await resolveIngredients(tx, session, ingredients.map(line => line.name));
-      if (id !== undefined) await recipes.clearChildren(tx, session, id);
-      await recipes.insertChildren(tx, session, parent.id, input, resolved);
+      const parent = await saveRecipe(tx, session, input, id);
       return recipes.detail(tx, session, parent.id);
     }, { isolationLevel: "ReadCommitted" }));
   }

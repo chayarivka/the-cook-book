@@ -160,6 +160,41 @@ Prisma migration history. Keep it separate from development and test databases.
 Use the committed migrations instead of `db push`. They include PostgreSQL
 constraints and indexes described in [Architecture](docs/ARCHITECTURE.md).
 
+## Optional local demo cookbook
+
+1. Complete the backend and PostgreSQL setup above, including client generation
+   and migrations. Verify that the local database is disposable development
+   data. Do not use a tunnel or proxy to a live database.
+2. In the backend environment set `NODE_ENV=development` and point `DATABASE_URL`
+   at the local Compose database `127.0.0.1:5432/cookbook` without query or
+   fragment. Production and unknown modes are refused. Automated tests use
+   `NODE_ENV=test` with `DATABASE_URL` pointing to `cookbook_test` instead.
+3. Supply `DEMO_EMAIL` and `DEMO_PASSWORD` privately through the environment
+   or ignored `backend/.env`. Use a new fictional address under `example.test`
+   and a unique password meeting the registration rules above. Never put
+   credentials in command arguments, tracked files or screenshots.
+4. From `backend/` run the following explicitly with Node 24.
+
+```sh
+npm run build
+npm run seed:demo
+```
+
+Remove the two demo variables after use. Sign in normally with the supplied
+credentials. No startup, install or migration hook runs this command.
+
+The new account has 12 Hebrew recipes across four categories and all three
+food types, four favorites and two partially purchased shopping lists
+(קניות לשבת and ארוחת בוקר משפחתית). Recipes use the existing placeholder
+because PDF downloads do not include the landing photographer’s credits.
+
+All database writes share one transaction. A normalized email collision
+leaves the entire existing account untouched, even on concurrent runs.
+An unchanged result does not verify the password or account ownership.
+Rerunning never resets a password, restores deleted content or replaces
+edits. A different unused email creates a separate account. After an
+interrupted run, retry with the same address. No reset or removal is automatic.
+
 ## Repository layout
 
 | Path | Purpose |
