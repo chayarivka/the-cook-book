@@ -7,6 +7,7 @@
   },
   "scripts": {
     "seed:demo": "node dist/scripts/seedDemo.js",
+    "import:recipes": "node dist/scripts/importRecipes.js",
     "images:reconcile": "node dist/scripts/reconcileImages.js",
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
