@@ -38,6 +38,8 @@ Recipe detail: light sage editorial background with chocolate accents, wide food
 
 ## The Personal Cookbook
 
-Pair the catalog heading “המטבח שלי” with a compact local culinary photograph and keep the Favorites heading distinct. Use native category radios styled as tabs, a visible sort control and a disclosure that summarizes active food and time filters.
+Center “המטבח שלי”, its subtitle and the add action beside a softly rounded square kitchen image on the page background. Frame the book mark with gold rules. Keep the Favorites heading distinct. Use native category radios styled as tabs, a visible sort control and a disclosure that summarizes active food and time filters.
 
-Shared cards use 4:5 portraits, a framed book mark for missing photos, an overlaid favorite control, centered type and bottom-aligned metadata on ivory paper. Keep three desktop columns, two tablet columns, one mobile column and 48px touch targets.
+Shared cards use 4:3 catalog images and 4:5 dashboard portraits, a framed book mark for missing photos, an overlaid favorite control, centered type and bottom-aligned metadata on ivory paper. The catalog uses four columns from 76rem, three from 64rem, two from 40rem and one below. Keep 48px touch targets.
+
+The landing page pairs the kitchen with the introduction, an open notebook with cookbook benefits and baking ingredients with the closing story. Serve the [approved WebPs](../frontend/public/images/landing/LICENSES.md) locally.

@@ -1,13 +1,20 @@
-:host { display: block; width: min(75rem, 100% - 2 * var(--gutter)); margin: 0 auto; padding-block: var(--space-lg) var(--space-xl); min-height: 85svh; }
-.intro { display: grid; grid-template-columns: 2fr 3fr; align-items: center; background: var(--ivory); }
-.intro div { padding: var(--gap) var(--gutter); }
-.intro img { width: 100%; height: 100%; min-height: 0; object-fit: cover; contain: size; }
-.intro p { font-size: clamp(1rem, 1.5vw, 1.25rem); margin-bottom: var(--space-md); }
-h1 { font-size: clamp(2.25rem, 4vw, 3.5rem); }
-h1::before { content: ''; display: block; width: 3rem; border-top: 2px solid var(--gold); margin-bottom: var(--space-sm); }
+:host { display: block; width: min(75rem, 100% - 2 * var(--gutter)); margin: 0 auto; padding-block: var(--space-md) var(--space-xl); min-height: 85svh; }
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 22rem) clamp(9rem, 16vw, 11.25rem);
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-xl);
+  text-align: center;
+}
+.kitchen { width: 100%; height: auto; border-radius: var(--panel-radius); }
+.ornament { display: flex; align-items: center; justify-content: center; gap: var(--space-md); }
+.ornament::before, .ornament::after { content: ''; width: 3rem; border-top: 1px solid var(--gold); }
+.intro p { font-size: clamp(1rem, 1.4vw, 1.125rem); margin-bottom: var(--space-sm); }
+h1 { font-size: clamp(2rem, 3.5vw, 2.875rem); }
 .credit { margin-top: var(--gap); font-size: .875rem; }
 p { margin-top: var(--unit); color: var(--olive); }
-ul { list-style: none; padding: 0; margin: var(--space-sm) 0 0; gap: var(--space-lg); }
+ul { list-style: none; padding: 0; margin: var(--space-sm) 0 0; gap: var(--gap); --recipe-photo-ratio: 4 / 3; }
 li { min-width: 0; }
 .empty { margin-block: var(--space-xl); text-align: center; border: var(--line); border-radius: var(--panel-radius);
   padding: var(--gutter); background: var(--field); }
@@ -60,10 +67,9 @@ details { min-width: 0; }
   form { grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr); }
 }
 @media (width < 40rem) {
-  .intro, form { grid-template-columns: minmax(0, 1fr); }
-  .intro img { height: 7rem; }
+  form { grid-template-columns: minmax(0, 1fr); }
+  .intro { grid-template-columns: 1fr 34%; gap: var(--space-sm); }
   form > label:not(.search) { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: var(--gap); }
   select { margin-top: 0; }
-  .intro div { text-align: center; }
-  h1::before { margin-inline: auto; }
+  .ornament::before, .ornament::after { width: 2rem; }
 }

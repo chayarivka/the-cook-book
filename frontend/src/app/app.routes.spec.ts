@@ -24,7 +24,8 @@ it('presents a private cookbook without a health probe', async () => {
   expect(page.textContent).toContain('לכל מתכון יש סיפור');
   expect(page.textContent).toContain('ספר המתכונים שלכם פרטי');
   expect(page.querySelectorAll('li')).toHaveLength(3);
-  expect(page.querySelectorAll('img[src^="/images/landing/"][alt]')).toHaveLength(2);
+  expect(Array.from(page.querySelectorAll<HTMLImageElement>('img[alt]:not([alt=""])'), img => img.getAttribute('src')))
+    .toEqual(['kitchen', 'notebook', 'baking'].map(name => '/images/landing/landing-' + name + '.webp'));
   expect(page.querySelector('app-ui-state')).toBeNull();
   http.expectNone('/api/health');
 });
