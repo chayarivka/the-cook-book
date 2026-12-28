@@ -14,7 +14,7 @@ article {
 }
 .created { outline: 2px solid var(--olive); outline-offset: 3px; }
 .frame {
-  aspect-ratio: 4 / 5;
+  aspect-ratio: var(--recipe-photo-ratio, 4 / 5);
   position: relative;
   border-radius: var(--unit);
   overflow: hidden;
@@ -27,11 +27,11 @@ article {
 }
 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .book { width: 34%; aspect-ratio: 5/4; mask: url(/book.svg) center/contain no-repeat; background: var(--olive); }
-.copy { display: flex; flex: 1; flex-direction: column; padding: var(--gap) var(--space-md) 0; }
+.copy { display: flex; flex: 1; flex-direction: column; padding: var(--space-sm) var(--space-sm) 0; }
 .category { color: var(--action); font-size: .875rem; }
 .category::before, .category::after { content: ''; display: inline-block; width: 1.5rem; border-top: 1px solid var(--gold);
   vertical-align: middle; margin-inline: var(--space-sm); }
-h2 { margin-top: var(--unit); font-size: clamp(1.5rem, 2vw, 1.6875rem); }
+h2 { margin-top: var(--unit); font-size: clamp(1.375rem, 1.75vw, 1.5rem); }
 p { margin: var(--unit) 0 var(--space-md); display: -webkit-box; -webkit-box-orient: vertical;
   -webkit-line-clamp: 3; overflow: hidden; }
 app-recipe-facts { justify-content: center; margin-top: auto; padding-block: var(--space-sm); color: var(--olive); border-top: var(--line); font-size: .9375rem; }

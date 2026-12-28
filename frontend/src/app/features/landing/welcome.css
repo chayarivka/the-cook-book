@@ -35,7 +35,7 @@ p {
   margin-inline: auto;
   text-wrap: pretty;
 }
-.intro > p:last-of-type, .benefits > p, .closing p {
+.intro > p:last-of-type, .notebook p, .closing p {
   font-size: clamp(1.0625rem, 1.4vw, 1.25rem);
 }
 nav { margin-top: var(--space-xl); }
@@ -48,6 +48,8 @@ img {
 }
 h2 { font-size: clamp(2rem, 3vw, 3rem); }
 .benefits :is(h2, h3) { color: var(--olive); }
+.notebook { max-width: 60rem; margin-inline: auto; gap: var(--space-lg); }
+.notebook img { height: auto; border-radius: var(--panel-radius); }
 ul {
   list-style: none;
   padding: 0;
