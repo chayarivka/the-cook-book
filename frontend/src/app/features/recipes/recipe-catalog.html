@@ -1,14 +1,15 @@
 @if (current()) {
-  <div class="intro flex flex-wrap items-center justify-between gap-4">
+  <div class="intro">
     <div>
-      <h1 #heading tabindex="-1">{{ favoritesOnly ? 'המועדפים שלי' : 'המתכונים שלי' }}</h1>
-      <p>{{ favoritesOnly ? 'מתכונים שסימנתם בלב בספר האישי שלכם.' : 'כל המתכונים ששמרתם בספר האישי שלכם.' }}</p>
+      <h1 #heading tabindex="-1">{{ favoritesOnly ? 'המועדפים שלי' : 'המטבח שלי' }}</h1>
+      <p>{{ favoritesOnly ? 'מתכונים שסימנתם בלב בספר האישי שלכם.' : 'מתכונים שאוהבים. טעמים שזוכרים.' }}</p>
+      @if (favoritesOnly) {
+        <a class="action-link" routerLink="/app/recipes">לכל המתכונים שלי</a>
+      } @else if (showFilters()) {
+        <a matButton="filled" routerLink="/app/recipes/new">הוספת מתכון</a>
+      }
     </div>
-    @if (favoritesOnly) {
-      <a class="action-link" routerLink="/app/recipes">לכל המתכונים שלי</a>
-    } @else if (showFilters()) {
-      <a matButton="filled" routerLink="/app/recipes/new">הוספת מתכון</a>
-    }
+    <img src="/images/landing/croissant.webp" alt="">
   </div>
   @if (deleted) { <app-ui-state kind="success">המתכון נמחק בהצלחה.</app-ui-state> }
   @if (created) { <app-ui-state kind="success">המתכון נשמר בהצלחה.</app-ui-state> }
@@ -18,26 +19,6 @@
         <input #search type="search" formControlName="q" maxlength="150" autocomplete="off"
           placeholder="שם, תיאור או מצרך" dir="auto">
       </label>
-      <label>קטגוריה
-        <select formControlName="categoryId">
-          <option value="">כל הקטגוריות</option>
-          @for (category of categories(); track category.id) {
-            <option [value]="category.id">{{ category.name }}</option>
-          }
-        </select>
-      </label>
-      <label>סוג אוכל
-        <select formControlName="foodType">
-          <option value="">כל הסוגים</option>
-          @for (option of foodOptions; track option[0]) {
-            <option [value]="option[0]">{{ option[1] }}</option>
-          }
-        </select>
-      </label>
-      <label>זמן הכנה מרבי בדקות
-        <input type="text" inputmode="numeric" formControlName="maxPreparationTime" placeholder="ללא הגבלה"
-          [attr.aria-invalid]="state() === 'invalid'" [attr.aria-describedby]="state() === 'invalid' ? 'time-error' : null">
-      </label>
       <label>מיון לפי
         <select formControlName="sort">
           <option value="recent">החדשים תחילה</option>
@@ -45,6 +26,33 @@
           <option value="alphabetical">שם המתכון (א–ת)</option>
         </select>
       </label>
+      <div class="categories" role="radiogroup" aria-label="קטגוריה">
+        <label><input type="radio" name="categoryId" formControlName="categoryId" value="">כל הקטגוריות</label>
+        @for (category of categories(); track category.id) {
+          <label><input type="radio" name="categoryId" formControlName="categoryId" [value]="category.id.toString()">
+            <bdi>{{ category.name }}</bdi>
+          </label>
+        }
+      </div>
+      <details>
+        <summary>מסננים נוספים
+          @if (advancedSummary()) { <strong>· {{ advancedSummary() }}</strong> }
+        </summary>
+        <div class="grid gap-3 sm:grid-cols-2">
+          <label>סוג אוכל
+            <select formControlName="foodType">
+              <option value="">כל הסוגים</option>
+              @for (option of foodOptions; track option[0]) {
+                <option [value]="option[0]">{{ option[1] }}</option>
+              }
+            </select>
+          </label>
+          <label>זמן הכנה מרבי בדקות
+            <input type="text" inputmode="numeric" formControlName="maxPreparationTime" placeholder="ללא הגבלה"
+              [attr.aria-invalid]="state() === 'invalid'" [attr.aria-describedby]="state() === 'invalid' ? 'time-error' : null">
+          </label>
+        </div>
+      </details>
       <div class="summary flex flex-wrap items-center justify-between gap-2">
         <span role="status">@if (state() === 'ready') { מספר מתכונים: {{ recipes().length }} }</span>
         <button matButton="filled" type="button" [disabled]="!changed()"
@@ -91,4 +99,5 @@
       }
     </div>
   }
+  <a class="credit action-link" href="/images/landing/LICENSES.md">קרדיט ורישיון לתצלומים</a>
 }

@@ -36,4 +36,8 @@ Recipe detail: light sage editorial background with chocolate accents, wide food
 - On panel cancellation, restore focus to the initiating action, including the original quantity row. Escape cancels rename. Associate visible list-name errors with the field.
 - Keep recipe details on light sage. Use the olive primary action for PDF download and a cream secondary action for printing. Announce preparation, readiness and image or export failures in the same live region.
 
-The catalog and Favorites share compact, warm-neutral filter outlines and ivory recipe cards with rounded photographs and restrained shadows. Keep the three-column desktop grid, two tablet columns and one mobile column. Preserve 48px touch targets.
+## The Personal Cookbook
+
+Pair the catalog heading “המטבח שלי” with a compact local culinary photograph and keep the Favorites heading distinct. Use native category radios styled as tabs, a visible sort control and a disclosure that summarizes active food and time filters.
+
+Shared cards use 4:5 portraits, a framed book mark for missing photos, an overlaid favorite control, centered type and bottom-aligned metadata on ivory paper. Keep three desktop columns, two tablet columns, one mobile column and 48px touch targets.
