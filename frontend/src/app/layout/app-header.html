@@ -1,5 +1,5 @@
 <header (keydown.escape)="closeMenu()">
-  <div class="bar on-dark flex flex-wrap items-center justify-between gap-4">
+  <div class="bar flex flex-wrap items-center justify-between gap-4">
     <a #home class="home" [routerLink]="auth.user() ? '/app' : '/'">
       <app-brand-logo />
     </a>

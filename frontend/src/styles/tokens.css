@@ -5,6 +5,9 @@
   --light-sage: #f0f2e8;
   --gold: #c3a477;
   --beige: #e8d9c4;
+  --ivory: #fffdf8;
+  --warm-neutral: #958875;
+  --card-shadow: 0 .375rem 1.25rem #3d24180d, 0 1px 3px #3d241809;
   --cream: #fbf7ef;
   --error: #902d20;
   --cover-gradient: radial-gradient(ellipse at top, #555e3d, var(--olive) 55%, #303721);
