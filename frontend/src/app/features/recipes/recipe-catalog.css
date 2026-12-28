@@ -1,8 +1,8 @@
-:host { display: block; width: min(75rem, 100% - 2 * var(--gutter)); margin: 0 auto; padding-block: var(--gutter); min-height: 85svh; }
-.intro { border-bottom: 1px solid var(--gold); padding-bottom: var(--space-lg); }
-h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); }
+:host { display: block; width: min(75rem, 100% - 2 * var(--gutter)); margin: 0 auto; padding-block: var(--space-lg) var(--space-xl); min-height: 85svh; }
+.intro { border-bottom: var(--line); padding-bottom: var(--space-md); }
+h1 { font-size: clamp(2rem, 4vw, 2.5rem); }
 p { margin-top: var(--unit); color: var(--olive); }
-ul { list-style: none; padding: 0; margin: var(--gap) 0 0; gap: clamp(var(--gap), 2vw, var(--space-xl)); }
+ul { list-style: none; padding: 0; margin: var(--space-sm) 0 0; gap: var(--space-lg); }
 li { min-width: 0; }
 .empty { margin-block: var(--space-xl); text-align: center; border: var(--line); border-radius: var(--panel-radius);
   padding: var(--gutter); background: var(--field); }
@@ -12,21 +12,28 @@ form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--space-sm) var(--space-md);
-  margin-top: var(--gap);
+  margin-top: var(--space-md);
 }
-label { margin: 0; min-width: 0; color: var(--olive); font-size: .9375rem; line-height: 1.4; }
-input, select { color: var(--ink); font-size: var(--text-size); font-weight: 400; }
+label { margin: 0; min-width: 0; color: var(--olive); font-weight: 400; font-size: .875rem; line-height: 1.4; }
+input, select {
+  color: var(--ink);
+  background: var(--ivory);
+  padding: var(--unit) var(--space-sm);
+  font-size: var(--text-size);
+}
+:is(input, select):not([aria-invalid=true]) { border-color: var(--warm-neutral); }
+input::placeholder { color: var(--olive); opacity: .85; }
 .search input:placeholder-shown { direction: rtl; }
-.summary { grid-column: 1 / -1; color: var(--olive); }
+.summary { grid-column: 1 / -1; color: var(--olive); font-size: .9375rem; }
 .summary button:disabled { cursor: default; }
-@media (min-width: 36rem) {
+@media (min-width: 22rem) {
   form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .search { grid-column: 1 / -1; }
 }
 @media (min-width: 60rem) {
   form { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-@media (min-width: 76rem) {
+@media (min-width: 70rem) {
   form { grid-template-columns: 1.45fr 1fr .85fr 1fr 1.2fr; }
   .search { grid-column: auto; }
 }

@@ -3,35 +3,36 @@ article {
   height: 100%;
   display: flex;
   flex-direction: column;
-  border: var(--line);
+  box-shadow: var(--card-shadow);
+  padding: var(--space-sm);
   border-radius: var(--panel-radius);
-  background: var(--field);
+  background: var(--ivory);
   overflow-wrap: anywhere;
 }
 .created { outline: 2px solid var(--olive); outline-offset: 3px; }
 .frame {
   aspect-ratio: 4 / 3;
   position: relative;
-  border-radius: var(--panel-radius) var(--panel-radius) 0 0;
+  border-radius: calc(var(--panel-radius) - var(--space-sm));
   overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   gap: var(--space-sm);
-  background: linear-gradient(145deg, var(--paper), var(--beige));
+  background: var(--light-sage);
 }
 img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .book { width: 24%; aspect-ratio: 5/4; mask: url(/book.svg) center/contain no-repeat; background: var(--olive); }
-.copy { display: flex; flex: 1; flex-direction: column; padding: var(--space-lg) var(--space-lg) var(--space-sm); }
-.category { color: var(--action); font-weight: var(--bold); }
-.category::before { content: ''; display: inline-block; width: 2rem; border-top: 2px solid var(--gold);
+.copy { display: flex; flex: 1; flex-direction: column; padding: var(--gap) var(--space-md) 0; }
+.category { color: var(--action); font-size: .875rem; }
+.category::before { content: ''; display: inline-block; width: 1.5rem; border-top: 1px solid var(--gold);
   vertical-align: middle; margin-inline-end: var(--space-sm); }
-h2 { margin-top: var(--unit); font-size: 1.875rem; }
-p { margin: var(--space-sm) 0 var(--space-lg); display: -webkit-box; -webkit-box-orient: vertical;
+h2 { margin-top: var(--unit); font-size: clamp(1.5rem, 2vw, 1.6875rem); }
+p { margin: var(--unit) 0 var(--space-md); display: -webkit-box; -webkit-box-orient: vertical;
   -webkit-line-clamp: 3; overflow: hidden; }
-app-recipe-facts { margin-top: auto; padding-block: var(--space-md); border-block: var(--line); font-size: .9375rem; }
-h2 a { color: inherit; text-decoration: none; }
+app-recipe-facts { margin-top: auto; padding-block: var(--space-sm); color: var(--olive); border-top: var(--line); font-size: .9375rem; }
+h2 a { display: flex; align-items: center; min-height: var(--control); color: inherit; text-decoration: none; }
 h2 a:hover { text-decoration: underline; }
-a { align-self: start; }
+.action-link { font-weight: 400; }
 a:hover { color: var(--ink); }

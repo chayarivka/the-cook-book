@@ -37,6 +37,7 @@ header a, .action-link { display: inline-flex; align-items: center; justify-cont
 body a.current { text-decoration: underline; text-underline-offset: var(--unit); }
 .on-dark [matButton], [matButton].paper-action { --action: var(--cream); --paper: var(--olive); }
 [matButton].paper-action { --action-hover: var(--beige); }
+header .outlined { --action: transparent; --paper: var(--olive); --action-hover: var(--beige); border: 1px solid var(--sage); }
 .on-dark .outlined { --action: transparent; --paper: var(--cream); border: 1px solid var(--gold); }
 
 /* Material renders suggestions outside the editor's scoped styles. */
