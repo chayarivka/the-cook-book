@@ -48,6 +48,12 @@ async function merge(tx: Tx, session: Session, id: number, existing: Line[], man
   await lists.saveItems(tx, session, id, additions, changes);
 }
 
+export async function createSnapshot(tx: Tx, session: Session, input: CreateList) {
+  const { id } = await lists.create(tx, session, input.name);
+  await merge(tx, session, id, [], input.items, input.recipes);
+  return lists.detail(tx, session, id);
+}
+
 export function shoppingLists(db: PrismaClient | undefined) {
   function client() {
     if (!db) throw new AuthUnavailable();
@@ -76,11 +82,7 @@ export function shoppingLists(db: PrismaClient | undefined) {
   return {
     list: (session: Session) => lists.list(client(), session),
     get: (session: Session, id: number) => snapshot(tx => lists.detail(tx, session, id)),
-    create: (session: Session, input: CreateList) => snapshot(async tx => {
-      const { id } = await lists.create(tx, session, input.name);
-      await merge(tx, session, id, [], input.items, input.recipes);
-      return lists.detail(tx, session, id);
-    }),
+    create: (session: Session, input: CreateList) => snapshot(tx => createSnapshot(tx, session, input)),
     put: (session: Session, id: number, input: PutList) =>
       change(session, id, input.updatedAt, async tx => {
         if (input.items !== undefined) {
