@@ -2,12 +2,13 @@ import { testAuth } from "./testAuth.js";
 import { randomUUID } from "node:crypto";
 import bcrypt from "bcrypt";
 import request from "supertest";
-import { afterEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { createApp } from "../src/app.js";
 import * as repository from "../src/repositories/registration.js";
 import { db } from "./testDatabase.js";
 
-const app = createApp(db, 10, testAuth);
+let app: ReturnType<typeof createApp>;
+beforeEach(() => { app = createApp(db, 10, testAuth); });
 const endpoint = "/api/auth/register";
 const emails: string[] = [];
 
@@ -110,4 +111,19 @@ it.each([
 it("handles malformed JSON safely", async () => {
   await request(app).post(endpoint).set("Origin", testAuth.origins[0]).type("json").send('{"password":')
     .expect(400, { error: "Invalid request body" });
+});
+
+it("counts successful and invalid registrations per IP independently of login", async () => {
+  expect(app.get("trust proxy")).toBe(false);
+  const input = registration();
+  await post(input).expect(201);
+  for (let i = 1; i < 20; i++) await post({}).expect(400);
+  const blocked = registration();
+  const response = await post(blocked).set("X-Forwarded-For", "192.0.2.1")
+    .expect(429, { error: "Too many registration attempts" });
+  expect(Number(response.headers["retry-after"])).toBeGreaterThan(0);
+  expect(Number(response.headers["retry-after"])).toBeLessThanOrEqual(900);
+  expect(await db.user.count({ where: { email: blocked.email } })).toBe(0);
+  await request(app).post("/api/auth/login").set("Origin", testAuth.origins[0])
+    .send({ email: input.email, password: input.password }).expect(200);
 });

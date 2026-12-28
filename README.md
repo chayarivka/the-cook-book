@@ -40,6 +40,9 @@ Registration requires a migrated PostgreSQL database. Without `DATABASE_URL`
 the health endpoint remains available and valid registration requests return
 503. Success returns HTTP 201 with only the new user's numeric `id`. Duplicate
 emails return 409. Registration creates no session.
+Registration has a separate limit of 20 attempts per IP per 15 minutes,
+including successful requests. Excess attempts return 429 with Retry-After.
+The 409 response still reveals whether an email is registered.
 
 ## Authentication
 

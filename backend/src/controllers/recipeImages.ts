@@ -47,7 +47,6 @@ export function recipeImageController(db?: PrismaClient, storage?: ImageStorageS
         "Content-Type": "image/webp",
         "Content-Length": String(size),
         "Content-Disposition": 'inline; filename="recipe.webp"',
-        "X-Content-Type-Options": "nosniff",
         "Cross-Origin-Resource-Policy": "same-origin",
       });
       await pipeline(handle.createReadStream(), res);
