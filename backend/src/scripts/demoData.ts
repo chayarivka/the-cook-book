@@ -1,7 +1,7 @@
 import type { RecipeInput } from "../validators/recipes.js";
 
 type Line = RecipeInput["ingredients"][number];
-function item(name: string, quantity: string | null, unit: Line["unit"] = "Unit"): Line {
+export function item(name: string, quantity: string | null, unit: Line["unit"] = "Unit"): Line {
   return { name, quantity, unit };
 }
 
@@ -13,7 +13,7 @@ const onion = item("בצל", "1");
 const water = item("מים", "1", "Liter");
 const eggs = item("ביצים", "2");
 
-type Example = Omit<RecipeInput, "categoryId" | "steps"> & {
+export type Example = Omit<RecipeInput, "categoryId" | "steps"> & {
   category: string;
   favorite?: boolean;
   steps: string[];
